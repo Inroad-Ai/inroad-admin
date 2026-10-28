@@ -1,0 +1,50 @@
+{
+  "name": "inroad-admin",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "generate-api-client": "openapi-typescript \"${INROAD_ADMIN_API_URL:-http://127.0.0.1:8003}/openapi.json\" -o lib/api/schema.d.ts",
+    "check-tokens": "bash scripts/check-tokens-drift.sh"
+  },
+  "dependencies": {
+    "jose": "^6.2.12",
+    "next": "^15.5.28",
+    "openapi-fetch": "^0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^2.15.4",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.10",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "autoprefixer": "10.6.1",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.5.28",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "openapi-typescript": "^7.13.0",
+    "postcss": "8.5.31",
+    "prettier": "^3.9.9",
+    "tailwindcss": "3.4.6",
+    "typescript": "5.5.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{js,json,css,md,yml,yaml}": "prettier --write"
+  }
+}
