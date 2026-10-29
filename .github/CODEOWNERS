@@ -1,0 +1,14 @@
+# The verified core owner mirrors inroad-web. Add a second approved core
+# engineer before enabling the GitHub CODEOWNERS-required ruleset.
+* @Abdul-Moiz31
+
+/.github/ @Abdul-Moiz31
+/.husky/ @Abdul-Moiz31
+/scripts/ @Abdul-Moiz31
+/package.json @Abdul-Moiz31
+/pnpm-lock.yaml @Abdul-Moiz31
+/pnpm-workspace.yaml @Abdul-Moiz31
+/next.config.js @Abdul-Moiz31
+/vercel.json @Abdul-Moiz31
+/middleware.ts @Abdul-Moiz31
+/lib/auth/ @Abdul-Moiz31
