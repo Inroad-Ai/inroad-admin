@@ -44,6 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       INROAD_ADMIN_API_URL: http://127.0.0.1:8003
+      INROAD_ADMIN_APP_URL: http://127.0.0.1:3001
       INROAD_ADMIN_JWT_SECRET: ci-admin-session-secret-that-is-not-real
       INROAD_ADMIN_ENV_LABEL: staging
     steps:
@@ -76,7 +77,7 @@ jobs:
           test -n "$TOKEN" || { echo "TOKENS_DRIFT_TOKEN is required"; exit 1; }
           curl --fail --silent --show-error --location \
             --header "Authorization: Bearer $TOKEN" \
-            "https://raw.githubusercontent.com/Inroad-Ai/inroad-web/main/styles/tokens.css" \
+            "https://raw.githubusercontent.com/Inroad-Ai/inroad-web/staging/styles/tokens.css" \
             --output /tmp/inroad-web-tokens.css
           INROAD_WEB_TOKENS_PATH=/tmp/inroad-web-tokens.css bash scripts/check-tokens-drift.sh
 

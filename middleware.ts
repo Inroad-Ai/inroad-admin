@@ -2,10 +2,11 @@ import { jwtVerify } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { ADMIN_COOKIE_NAME } from "@/lib/auth/constants";
+import { middlewareEnv } from "@/lib/middleware-env";
 
 const GATED_PREFIXES = ["/"];
 const UNGATED_PREFIXES = ["/login", "/auth", "/api"];
-const secret = new TextEncoder().encode(process.env.INROAD_ADMIN_JWT_SECRET);
+const secret = new TextEncoder().encode(middlewareEnv.INROAD_ADMIN_JWT_SECRET);
 
 function nextWithContentSecurityPolicy(request: NextRequest) {
   const nonce = crypto.randomUUID().replaceAll("-", "");

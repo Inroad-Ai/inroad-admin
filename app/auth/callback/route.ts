@@ -25,7 +25,9 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const error = request.nextUrl.searchParams.get("error");
   if (error || !code) {
-    return NextResponse.redirect(adminAppUrl(`/login?error=${error ?? "invalid_callback"}`));
+    return NextResponse.redirect(
+      adminAppUrl(`/login?error=${encodeURIComponent(error ?? "invalid_callback")}`),
+    );
   }
 
   const exchange = await fetch(`${env.INROAD_ADMIN_API_URL}/admin/auth/exchange`, {
