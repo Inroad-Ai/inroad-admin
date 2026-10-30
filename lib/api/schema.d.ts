@@ -1217,6 +1217,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_admin_stats_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats/timeseries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timeseries */
+        get: operations["timeseries_admin_stats_timeseries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funnel */
+        get: operations["funnel_admin_stats_funnel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1375,6 +1426,20 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminFailureItem"][];
         };
+        /** AdminFunnelStep */
+        AdminFunnelStep: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "signups" | "verified" | "activated" | "researched" | "saved_company" | "outreach_sent";
+            /** Label */
+            label: string;
+            /** Users */
+            users: number;
+            /** Conversion Rate */
+            conversion_rate?: number | null;
+        };
         /** AdminLLMAssignmentItem */
         AdminLLMAssignmentItem: {
             /**
@@ -1424,6 +1489,18 @@ export interface components {
              * Format: date-time
              */
             session_expires_at: string;
+        };
+        /**
+         * AdminMetricValue
+         * @description A metric for the selected range and its equal-length predecessor.
+         */
+        AdminMetricValue: {
+            /** Value */
+            value: number;
+            /** Previous Value */
+            previous_value: number;
+            /** Delta Percent */
+            delta_percent?: number | null;
         };
         /** AdminNotificationItem */
         AdminNotificationItem: {
@@ -1675,6 +1752,117 @@ export interface components {
             next_cursor?: string | null;
             /** Items */
             items: components["schemas"]["AdminRunItem"][];
+        };
+        /** AdminStatsFunnel */
+        AdminStatsFunnel: {
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "7d" | "30d" | "90d";
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Steps */
+            steps: components["schemas"]["AdminFunnelStep"][];
+        };
+        /** AdminStatsOverview */
+        AdminStatsOverview: {
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "7d" | "30d" | "90d";
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            signups: components["schemas"]["AdminMetricValue"];
+            verified_signups: components["schemas"]["AdminMetricValue"];
+            activated_users: components["schemas"]["AdminMetricValue"];
+            researching_users: components["schemas"]["AdminMetricValue"];
+            active_users_7d: components["schemas"]["AdminMetricValue"];
+            research_runs: components["schemas"]["AdminMetricValue"];
+            research_runs_from_cache: components["schemas"]["AdminMetricValue"];
+            research_runs_partial: components["schemas"]["AdminMetricValue"];
+            research_latency_p50_ms: components["schemas"]["AdminMetricValue"];
+            research_latency_p95_ms: components["schemas"]["AdminMetricValue"];
+            pipeline_success_rate: components["schemas"]["AdminMetricValue"];
+            outreach_drafts: components["schemas"]["AdminMetricValue"];
+            outreach_sent: components["schemas"]["AdminMetricValue"];
+            saved_companies: components["schemas"]["AdminMetricValue"];
+            byok_users: components["schemas"]["AdminMetricValue"];
+            alerts_delivered: components["schemas"]["AdminMetricValue"];
+            alerts_opened: components["schemas"]["AdminMetricValue"];
+        };
+        /** AdminStatsTimeseries */
+        AdminStatsTimeseries: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "signups" | "research_runs" | "pipeline_outcomes";
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "7d" | "30d" | "90d";
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Points */
+            points: components["schemas"]["AdminTimeseriesPoint"][];
+        };
+        /** AdminTimeseriesPoint */
+        AdminTimeseriesPoint: {
+            /**
+             * Bucket Start
+             * Format: date-time
+             */
+            bucket_start: string;
+            /** Value */
+            value?: number | null;
+            /** From Cache */
+            from_cache?: number | null;
+            /** Partial */
+            partial?: number | null;
+            /** Fresh Complete */
+            fresh_complete?: number | null;
+            /** Fresh Partial */
+            fresh_partial?: number | null;
+            /** Cached Complete */
+            cached_complete?: number | null;
+            /** Cached Partial */
+            cached_partial?: number | null;
+            /** Completed */
+            completed?: number | null;
+            /** Failed */
+            failed?: number | null;
         };
         /** AdminUserDetail */
         AdminUserDetail: {
@@ -5639,6 +5827,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_admin_stats_overview_get: {
+        parameters: {
+            query?: {
+                range?: "7d" | "30d" | "90d";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timeseries_admin_stats_timeseries_get: {
+        parameters: {
+            query?: {
+                metric?: "signups" | "research_runs" | "pipeline_outcomes";
+                range?: "7d" | "30d" | "90d";
+                bucket?: "day" | "week";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatsTimeseries"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    funnel_admin_stats_funnel_get: {
+        parameters: {
+            query?: {
+                range?: "7d" | "30d" | "90d";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatsFunnel"];
                 };
             };
             /** @description Validation Error */
