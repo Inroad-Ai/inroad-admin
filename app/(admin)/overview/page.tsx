@@ -7,10 +7,13 @@ export default function OverviewPage() {
       <h1 id="overview-heading" className="mt-2 text-3xl font-semibold">
         Admin foundation is active.
       </h1>
-      <EmptyState title="No operational data yet" className="mt-4 max-w-xl text-left">
-        Read-only platform metrics and operational controls will appear here after their audited API
-        endpoints are implemented.
-      </EmptyState>
+      <section className="mt-4 max-w-xl rounded-card bg-surface p-6 shadow-card">
+        <h2 className="font-sans-semibold">No operational data yet</h2>
+        <EmptyState className="mt-2">
+          Read-only platform metrics and operational controls will appear here after their audited
+          API endpoints are implemented.
+        </EmptyState>
+      </section>
     </section>
   );
 }
