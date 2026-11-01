@@ -12,6 +12,10 @@ const navigation = [
   { href: "/users", label: "Users", icon: UsersIcon, permission: "users.read" },
   { href: "/runs", label: "Runs", icon: ActivityIcon, permission: "runs.read" },
   { href: "/failures", label: "Failures", icon: AlertIcon, permission: "runs.read" },
+  { href: "/companies", label: "Companies", icon: GridIcon, permission: "companies.read" },
+  { href: "/sourcing", label: "Sourcing", icon: ActivityIcon, permission: "sourcing.read" },
+  { href: "/intelligence", label: "Intelligence", icon: UsersIcon, permission: "intel.read" },
+  { href: "/health", label: "System health", icon: AlertIcon, permission: "health.read" },
   { href: "/audit", label: "Audit log", icon: AuditIcon, permission: "audit.read_own" },
 ] as const;
 
