@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { createAdminClient } from "@/lib/api/client";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 
 export type RevealState = {
   ok: boolean;
@@ -12,6 +13,96 @@ export type RevealState = {
   message: string;
   value?: string;
 };
+
+export type UserOperationState = {
+  ok: boolean;
+  code: string;
+  message: string;
+};
+
+const operationInput = z.object({
+  userId: z.string().uuid(),
+  action: z.enum(["force-logout", "mark-verified", "rebuild-feed"]),
+  reason: z.enum([
+    "support_request",
+    "bug_investigation",
+    "abuse_or_fraud",
+    "data_request",
+    "operations",
+    "security_incident",
+  ]),
+  note: z.string().trim().max(500).optional(),
+});
+
+export async function userOperationAction(
+  _previous: UserOperationState,
+  formData: FormData,
+): Promise<UserOperationState> {
+  const parsed = operationInput.safeParse({
+    userId: formData.get("userId"),
+    action: formData.get("action"),
+    reason: formData.get("reason"),
+    note: formData.get("note") || undefined,
+  });
+  if (!parsed.success) return { ok: false, code: "invalid_request", message: "Choose a reason." };
+  const token = await getAdminSessionToken();
+  if (!token) return { ok: false, code: "session_expired", message: "Your session has expired." };
+  const { userId, action, reason, note } = parsed.data;
+  try {
+    if (action === "force-logout") {
+      const { error } = await createAdminClient(token).POST("/admin/users/{user_id}/force-logout", {
+        params: { path: { user_id: userId } },
+        body: { reason, note },
+      });
+      if (error)
+        return {
+          ok: false,
+          code: "force_logout_failed",
+          message: "Sessions could not be revoked.",
+        };
+    } else if (action === "mark-verified") {
+      const { error } = await createAdminClient(token).POST(
+        "/admin/users/{user_id}/mark-verified",
+        {
+          params: { path: { user_id: userId } },
+          body: { reason, note },
+        },
+      );
+      if (error)
+        return {
+          ok: false,
+          code: "verification_failed",
+          message: "The user could not be verified.",
+        };
+    } else {
+      const response = await fetch(
+        `${env.INROAD_ADMIN_API_URL}/admin/users/${userId}/rebuild-feed`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ reason, note }),
+          cache: "no-store",
+        },
+      );
+      if (!response.ok)
+        return { ok: false, code: "rebuild_failed", message: "The feed could not be rebuilt." };
+    }
+    revalidatePath(`/users/${userId}`);
+    revalidatePath("/audit");
+    return {
+      ok: true,
+      code: action.replace("-", "_"),
+      message:
+        action === "force-logout"
+          ? "All user sessions were revoked."
+          : action === "mark-verified"
+            ? "The user was marked verified."
+            : "The intelligence feed was rebuilt.",
+    };
+  } catch {
+    return { ok: false, code: "network_error", message: "The admin service is unavailable." };
+  }
+}
 
 const revealInput = z.object({
   userId: z.string().uuid(),

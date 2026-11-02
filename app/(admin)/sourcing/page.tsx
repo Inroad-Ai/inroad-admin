@@ -1,9 +1,12 @@
 import { CursorPager } from "@/components/composed/CursorPager";
 import { EmptyReadState } from "@/components/composed/ReadState";
+import { SourceActions } from "@/components/composed/SourceActions";
 import { Card } from "@/components/ui/Card";
 import { Timestamp } from "@/components/ui/Timestamp";
+import { getAdminMe } from "@/lib/api/admin";
 import { getSourcingSources, getSourcingStats } from "@/lib/api/phase3";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { can } from "@/lib/permissions";
 
 export default async function SourcingPage({
   searchParams,
@@ -17,13 +20,14 @@ export default async function SourcingPage({
 }) {
   const search = await searchParams;
   const token = await getAdminSessionToken();
-  const [stats, sources] = await Promise.all([
+  const [stats, sources, admin] = await Promise.all([
     getSourcingStats(token!, search.range),
     getSourcingSources(token!, {
       provider: search.provider,
       failing: search.failing === "true",
       cursor: search.cursor,
     }),
+    getAdminMe(token!),
   ]);
   return (
     <section>
@@ -83,19 +87,44 @@ export default async function SourcingPage({
               <th>Outcome</th>
               <th>Failures</th>
               <th>Last fetched</th>
+              <th className="p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {sources.items.map((source) => (
               <tr key={source.id} className="border-t border-line">
-                <td className="p-3">{source.domain}</td>
-                <td>{source.provider}</td>
-                <td>{source.kind}</td>
-                <td>{source.last_fetch_outcome ?? "—"}</td>
-                <td>{source.consecutive_failures}</td>
-                <td>
-                  {source.last_fetched_at ? <Timestamp value={source.last_fetched_at} /> : "—"}
-                </td>
+                {(() => {
+                  const paused = "paused_at" in source && Boolean(source.paused_at);
+                  return (
+                    <>
+                      <td className="p-3">{source.domain}</td>
+                      <td>{source.provider}</td>
+                      <td>
+                        {source.kind}
+                        {paused ? " (paused)" : ""}
+                      </td>
+                      <td>{source.last_fetch_outcome ?? "—"}</td>
+                      <td>{source.consecutive_failures}</td>
+                      <td>
+                        {source.last_fetched_at ? (
+                          <Timestamp value={source.last_fetched_at} />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <SourceActions
+                          sourceId={source.id}
+                          sourceKey={source.source_key}
+                          paused={paused}
+                          canPause={can(admin.permissions, "sourcing.pause_source")}
+                          canResume={can(admin.permissions, "sourcing.resume_source")}
+                          canScan={can(admin.permissions, "sourcing.trigger_scan")}
+                        />
+                      </td>
+                    </>
+                  );
+                })()}
               </tr>
             ))}
           </tbody>

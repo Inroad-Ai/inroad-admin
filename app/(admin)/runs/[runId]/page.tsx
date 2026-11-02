@@ -2,17 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccessDenied } from "@/components/composed/ReadState";
+import { RunActions } from "@/components/composed/RunActions";
 import { Card } from "@/components/ui/Card";
 import { Timestamp } from "@/components/ui/Timestamp";
-import { AdminApiError } from "@/lib/api/admin";
+import { AdminApiError, getAdminMe } from "@/lib/api/admin";
 import { getRun } from "@/lib/api/phase1";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { can } from "@/lib/permissions";
 
 export default async function RunDetailPage({ params }: { params: Promise<{ runId: string }> }) {
   const [{ runId }, token] = await Promise.all([params, getAdminSessionToken()]);
   if (!token) return null;
   try {
-    const run = await getRun(token, runId);
+    const [run, admin] = await Promise.all([getRun(token, runId), getAdminMe(token)]);
     return (
       <section>
         <Link href="/runs" className="text-sm underline text-ink-muted">
@@ -26,6 +28,18 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
           <p className="mt-4 rounded-nest border border-error/30 bg-error-subtle p-3 text-sm text-error">
             {run.error}
           </p>
+        ) : null}
+        {run.source === "pipeline" &&
+        ((run.status === "failed" && can(admin.permissions, "runs.retry")) ||
+          (["pending", "running"].includes(run.status) &&
+            can(admin.permissions, "runs.cancel"))) ? (
+          <RunActions
+            runId={run.id}
+            canRetry={run.status === "failed" && can(admin.permissions, "runs.retry")}
+            canCancel={
+              ["pending", "running"].includes(run.status) && can(admin.permissions, "runs.cancel")
+            }
+          />
         ) : null}
         <Card className="mt-6 p-5">
           <h2 className="text-lg font-semibold">Pipeline steps</h2>

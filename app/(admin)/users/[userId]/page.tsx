@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccessDenied, EmptyReadState, KeyValueList } from "@/components/composed/ReadState";
 import { CursorPager } from "@/components/composed/CursorPager";
 import { RevealField } from "@/components/composed/RevealField";
+import { UserLifecycleActions } from "@/components/composed/UserLifecycleActions";
 import { Card } from "@/components/ui/Card";
 import { Timestamp } from "@/components/ui/Timestamp";
 import { AdminApiError, getAdminMe } from "@/lib/api/admin";
@@ -63,6 +64,17 @@ export default async function UserDetailPage({
             }))}
           />
         ) : null}
+        <UserLifecycleActions
+          userId={userId}
+          canExport={can(admin.permissions, "users.export")}
+          canDelete={can(admin.permissions, "users.delete")}
+          canDisable={can(admin.permissions, "users.disable")}
+          canEnable={can(admin.permissions, "users.enable")}
+          canForceLogout={can(admin.permissions, "users.force_logout")}
+          canMarkVerified={can(admin.permissions, "users.mark_verified")}
+          canRebuildFeed={can(admin.permissions, "intel.rebuild_feed")}
+          disabled={user.disabled}
+        />
         <nav className="mt-6 flex flex-wrap gap-3 text-sm">
           {tabs.map((item) => (
             <Link

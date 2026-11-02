@@ -17,6 +17,7 @@ const navigation = [
   { href: "/intelligence", label: "Intelligence", icon: UsersIcon, permission: "intel.read" },
   { href: "/health", label: "System health", icon: AlertIcon, permission: "health.read" },
   { href: "/audit", label: "Audit log", icon: AuditIcon, permission: "audit.read_own" },
+  { href: "/admins", label: "Administrators", icon: UsersIcon, permission: "admins.manage" },
 ] as const;
 
 export function AdminNavigation({

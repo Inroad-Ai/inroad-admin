@@ -38,9 +38,7 @@ export default async function UsersPage({
             <option value="">All account states</option>
             <option value="active">Active</option>
             <option value="unverified">Unverified</option>
-            <option value="disabled" disabled>
-              Disabled (available in Phase 4)
-            </option>
+            <option value="disabled">Disabled</option>
           </Select>
           <Input
             name="created_from"

@@ -1,5 +1,8 @@
 import { getCompany } from "@/lib/api/phase3";
+import { CompanyActions } from "@/components/composed/CompanyActions";
+import { getAdminMe } from "@/lib/api/admin";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { can } from "@/lib/permissions";
 
 export default async function CompanyDetailPage({
   params,
@@ -8,11 +11,14 @@ export default async function CompanyDetailPage({
 }) {
   const { domain } = await params;
   const token = await getAdminSessionToken();
-  const company = await getCompany(token!, domain);
+  const [company, admin] = await Promise.all([getCompany(token!, domain), getAdminMe(token!)]);
   return (
     <section>
       <p className="eyebrow">Company operations</p>
       <h1>{company.domain}</h1>
+      {can(admin.permissions, "companies.rerun_research") ? (
+        <CompanyActions domain={company.domain} />
+      ) : null}
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-card border border-line p-4">
           <dt>Saved by users</dt>
