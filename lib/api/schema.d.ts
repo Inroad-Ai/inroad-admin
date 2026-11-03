@@ -1271,6 +1271,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/{user_id}/rebuild-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild Feed */
+        post: operations["rebuild_feed_admin_users__user_id__rebuild_feed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/runs": {
         parameters: {
             query?: never;
@@ -1333,6 +1350,23 @@ export interface paths {
         put?: never;
         /** Retry Run */
         post: operations["retry_run_admin_runs__run_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Run */
+        post: operations["cancel_run_admin_runs__run_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1492,6 +1526,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/companies/{domain}/rerun-research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rerun Research */
+        post: operations["rerun_research_admin_companies__domain__rerun_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sourcing/stats": {
         parameters: {
             query?: never;
@@ -1526,6 +1577,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sourcing/sources/{source_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Source */
+        post: operations["pause_source_admin_sourcing_sources__source_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sourcing/sources/{source_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Source */
+        post: operations["resume_source_admin_sourcing_sources__source_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sourcing/sources/{source_id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scan Source */
+        post: operations["scan_source_admin_sourcing_sources__source_id__scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/intelligence/stats": {
         parameters: {
             query?: never;
@@ -1552,6 +1654,23 @@ export interface paths {
         };
         /** Feed */
         get: operations["feed_admin_intelligence_users__user_id__feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/llm/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage_admin_llm_usage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1874,7 +1993,10 @@ export interface components {
         };
         /** AdminInviteIn */
         AdminInviteIn: {
-            /** Email */
+            /**
+             * Email
+             * Format: email
+             */
             email: string;
             /** Name */
             name?: string | null;
@@ -1965,6 +2087,111 @@ export interface components {
             next_cursor?: string | null;
             /** Items */
             items: components["schemas"]["AdminLLMAssignmentItem"][];
+            usage_totals: components["schemas"]["AdminLLMUsageTotals"];
+            /** Recent Usage */
+            recent_usage: components["schemas"]["AdminLLMUsageEventItem"][];
+            /** Recent Usage Next Cursor */
+            recent_usage_next_cursor?: string | null;
+        };
+        /** AdminLLMUsageEventItem */
+        AdminLLMUsageEventItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Purpose */
+            purpose: string;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /**
+             * Key Source
+             * @enum {string}
+             */
+            key_source: "platform" | "user";
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Outcome */
+            outcome: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminLLMUsageOverview */
+        AdminLLMUsageOverview: {
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "7d" | "30d" | "90d";
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            totals: components["schemas"]["AdminLLMUsageTotals"];
+            /** By Provider */
+            by_provider: components["schemas"]["AdminLLMUsageProvider"][];
+            /** Daily */
+            daily: components["schemas"]["AdminLLMUsagePoint"][];
+        };
+        /** AdminLLMUsagePoint */
+        AdminLLMUsagePoint: {
+            /**
+             * Bucket Start
+             * Format: date-time
+             */
+            bucket_start: string;
+            /** Events */
+            events: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /** AdminLLMUsageProvider */
+        AdminLLMUsageProvider: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /**
+             * Key Source
+             * @enum {string}
+             */
+            key_source: "platform" | "user";
+            /** Events */
+            events: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /** AdminLLMUsageTotals */
+        AdminLLMUsageTotals: {
+            /** Events */
+            events: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Succeeded */
+            succeeded?: number | null;
         };
         /** AdminMeResponse */
         AdminMeResponse: {
@@ -2150,6 +2377,13 @@ export interface components {
             /** Health Check */
             health_check?: string | null;
         };
+        /** AdminQueuedAction */
+        AdminQueuedAction: {
+            /** Status */
+            status: string;
+            /** Request Id */
+            request_id?: string | null;
+        };
         /**
          * AdminReason
          * @enum {string}
@@ -2170,6 +2404,14 @@ export interface components {
             run_id: string;
             /** Status */
             status: string;
+        };
+        /** AdminRunCancelIn */
+        AdminRunCancelIn: {
+            reason: components["schemas"]["AdminReason"];
+            /** Note */
+            note?: string | null;
+            /** Confirm */
+            confirm: string;
         };
         /** AdminRunDetail */
         AdminRunDetail: {
@@ -2274,6 +2516,14 @@ export interface components {
             next_cursor?: string | null;
             /** Items */
             items: components["schemas"]["AdminRunItem"][];
+        };
+        /** AdminSourceActionIn */
+        AdminSourceActionIn: {
+            reason: components["schemas"]["AdminReason"];
+            /** Note */
+            note?: string | null;
+            /** Confirm */
+            confirm?: string | null;
         };
         /** AdminSourcingSource */
         AdminSourcingSource: {
@@ -5659,6 +5909,7 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
+                usage_cursor?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -6222,6 +6473,7 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
+                usage_cursor?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -6540,6 +6792,43 @@ export interface operations {
             };
         };
     };
+    rebuild_feed_admin_users__user_id__rebuild_feed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runs_admin_runs_get: {
         parameters: {
             query?: {
@@ -6665,6 +6954,43 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRunActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_admin_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRunCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6985,6 +7311,43 @@ export interface operations {
             };
         };
     };
+    rerun_research_admin_companies__domain__rerun_research_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRunActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQueuedAction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stats_admin_sourcing_stats_get: {
         parameters: {
             query?: {
@@ -7054,6 +7417,117 @@ export interface operations {
             };
         };
     };
+    pause_source_admin_sourcing_sources__source_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSourceActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSourcingSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_source_admin_sourcing_sources__source_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSourceActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSourcingSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_source_admin_sourcing_sources__source_id__scan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSourceActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQueuedAction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stats_admin_intelligence_stats_get: {
         parameters: {
             query?: never;
@@ -7107,6 +7581,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_admin_llm_usage_get: {
+        parameters: {
+            query?: {
+                range?: "7d" | "30d" | "90d";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLLMUsageOverview"];
                 };
             };
             /** @description Validation Error */

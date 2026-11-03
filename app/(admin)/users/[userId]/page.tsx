@@ -8,7 +8,14 @@ import { UserLifecycleActions } from "@/components/composed/UserLifecycleActions
 import { Card } from "@/components/ui/Card";
 import { Timestamp } from "@/components/ui/Timestamp";
 import { AdminApiError, getAdminMe } from "@/lib/api/admin";
-import { getAudit, getUser, getUserProfile, getUserRuns, getUserTab } from "@/lib/api/phase1";
+import {
+  getAudit,
+  getUser,
+  getUserProfile,
+  getUserRuns,
+  getUserTab,
+  type AdminLLMAssignmentPage,
+} from "@/lib/api/phase1";
 import { getAdminSessionToken } from "@/lib/auth/session";
 import { can } from "@/lib/permissions";
 
@@ -25,21 +32,30 @@ const tabs = [
   "feed",
 ] as const;
 type Tab = (typeof tabs)[number];
+type TabContent = {
+  items: Record<string, unknown>[];
+  nextCursor?: string | null;
+  usageNextCursor?: string | null;
+  llm?: AdminLLMAssignmentPage;
+};
 
 export default async function UserDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ tab?: string; cursor?: string }>;
+  searchParams: Promise<{ tab?: string; cursor?: string; usage_cursor?: string }>;
 }) {
-  const [{ userId }, { tab: selected, cursor }] = await Promise.all([params, searchParams]);
+  const [{ userId }, { tab: selected, cursor, usage_cursor: usageCursor }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const tab: Tab = tabs.includes(selected as Tab) ? (selected as Tab) : "profile";
   const token = await getAdminSessionToken();
   if (!token) return null;
   try {
     const [user, admin] = await Promise.all([getUser(token, userId), getAdminMe(token)]);
-    const content = await getTabContent(token, userId, tab, cursor);
+    const content = await getTabContent(token, userId, tab, cursor, usageCursor);
     const canRevealPii = can(admin.permissions, "users.reveal_pii");
     // Draft choices are only needed by the reveal dialog. Fetch them only on
     // the Outreach tab, after the API has confirmed this admin may reveal PII.
@@ -89,6 +105,13 @@ export default async function UserDetailPage({
         <Card className="mt-5 p-5">
           {tab === "feed" ? (
             <EmptyReadState resource="feed (available in Phase 3)" />
+          ) : tab === "llm" && content.llm ? (
+            <LLMTabContent
+              page={content.llm}
+              userId={userId}
+              assignmentCursor={cursor}
+              usageCursor={usageCursor}
+            />
           ) : content.items.length ? (
             <KeyValueList items={content.items} />
           ) : (
@@ -97,7 +120,7 @@ export default async function UserDetailPage({
         </Card>
         <CursorPager
           pathname={`/users/${userId}`}
-          search={{ tab, cursor }}
+          search={{ tab, cursor, usage_cursor: usageCursor }}
           nextCursor={content.nextCursor}
         />
       </section>
@@ -114,7 +137,8 @@ async function getTabContent(
   userId: string,
   tab: Tab,
   cursor?: string,
-): Promise<{ items: Record<string, unknown>[]; nextCursor?: string | null }> {
+  usageCursor?: string,
+): Promise<TabContent> {
   if (tab === "profile") {
     const profile = await getUserProfile(token, userId);
     return { items: [profile as Record<string, unknown>] };
@@ -128,6 +152,96 @@ async function getTabContent(
     return { items: page.items as Record<string, unknown>[], nextCursor: page.next_cursor };
   }
   if (tab === "feed") return { items: [] };
+  if (tab === "llm") {
+    const page = (await getUserTab(
+      token,
+      userId,
+      tab,
+      cursor,
+      usageCursor,
+    )) as AdminLLMAssignmentPage;
+    return {
+      items: page.items as Record<string, unknown>[],
+      nextCursor: page.next_cursor,
+      usageNextCursor: page.recent_usage_next_cursor,
+      llm: page,
+    };
+  }
   const page = await getUserTab(token, userId, tab, cursor);
   return { items: page.items as Record<string, unknown>[], nextCursor: page.next_cursor };
+}
+
+function LLMTabContent({
+  page,
+  userId,
+  assignmentCursor,
+  usageCursor,
+}: {
+  page: AdminLLMAssignmentPage;
+  userId: string;
+  assignmentCursor?: string;
+  usageCursor?: string;
+}) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold">Assignments</h2>
+        {page.items.length ? (
+          <KeyValueList items={page.items as Record<string, unknown>[]} />
+        ) : (
+          <EmptyReadState resource="LLM assignments" />
+        )}
+      </div>
+      <div>
+        <h2 className="text-lg font-semibold">Usage totals</h2>
+        <KeyValueList items={[page.usage_totals as Record<string, unknown>]} />
+      </div>
+      <div>
+        <h2 className="text-lg font-semibold">Recent usage</h2>
+        {page.recent_usage.length ? (
+          <KeyValueList items={page.recent_usage as Record<string, unknown>[]} />
+        ) : (
+          <EmptyReadState resource="recent LLM usage" />
+        )}
+        <UsageCursorPager
+          userId={userId}
+          assignmentCursor={assignmentCursor}
+          usageCursor={usageCursor}
+          nextCursor={page.recent_usage_next_cursor}
+        />
+      </div>
+    </div>
+  );
+}
+
+function UsageCursorPager({
+  userId,
+  assignmentCursor,
+  usageCursor,
+  nextCursor,
+}: {
+  userId: string;
+  assignmentCursor?: string;
+  usageCursor?: string;
+  nextCursor?: string | null;
+}) {
+  if (!usageCursor && !nextCursor) return null;
+  const params = new URLSearchParams({ tab: "llm" });
+  if (assignmentCursor) params.set("cursor", assignmentCursor);
+  const firstHref = `/users/${userId}?${params.toString()}`;
+  if (nextCursor) params.set("usage_cursor", nextCursor);
+  return (
+    <div className="mt-4 flex justify-end gap-3">
+      {usageCursor ? (
+        <Link className="text-sm underline text-ink-muted" href={firstHref}>
+          First usage page
+        </Link>
+      ) : null}
+      {nextCursor ? (
+        <Link className="text-sm underline" href={`/users/${userId}?${params.toString()}`}>
+          Next usage page
+        </Link>
+      ) : null}
+    </div>
+  );
 }

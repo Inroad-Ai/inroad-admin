@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminApiError } from "@/lib/api/admin";
 import { getFunnel, getOverview, getTimeseries } from "@/lib/api/stats";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 import type { AdminStatsRange } from "@/lib/types/stats";
 
 const RANGES: AdminStatsRange[] = ["7d", "30d", "90d"];
@@ -52,9 +53,31 @@ export default async function OverviewPage({
             <h1 id="overview-heading" className="mt-2 text-3xl font-semibold tracking-heading">
               Platform operations
             </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              Local API data only. All timestamps are UTC.
-            </p>
+            <p className="mt-2 text-sm text-ink-muted">All timestamps are UTC.</p>
+            {env.INROAD_ADMIN_SENTRY_ISSUES_URL || env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL ? (
+              <p className="mt-2 flex flex-wrap gap-3 text-sm">
+                {env.INROAD_ADMIN_SENTRY_ISSUES_URL ? (
+                  <a
+                    href={env.INROAD_ADMIN_SENTRY_ISSUES_URL}
+                    className="text-signal-teal underline underline-offset-4"
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Error issues
+                  </a>
+                ) : null}
+                {env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL ? (
+                  <a
+                    href={env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL}
+                    className="text-signal-teal underline underline-offset-4"
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Product dashboard
+                  </a>
+                ) : null}
+              </p>
+            ) : null}
           </div>
           <nav
             aria-label="Statistics range"

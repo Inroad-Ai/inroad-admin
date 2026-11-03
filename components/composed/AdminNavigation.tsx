@@ -16,6 +16,7 @@ const navigation = [
   { href: "/sourcing", label: "Sourcing", icon: ActivityIcon, permission: "sourcing.read" },
   { href: "/intelligence", label: "Intelligence", icon: UsersIcon, permission: "intel.read" },
   { href: "/health", label: "System health", icon: AlertIcon, permission: "health.read" },
+  { href: "/llm", label: "LLM usage", icon: ActivityIcon, permission: "stats.read" },
   { href: "/audit", label: "Audit log", icon: AuditIcon, permission: "audit.read_own" },
   { href: "/admins", label: "Administrators", icon: UsersIcon, permission: "admins.manage" },
 ] as const;

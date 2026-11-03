@@ -85,10 +85,11 @@ export async function getUserTab(
   userId: string,
   tab: "companies" | "people" | "outreach" | "connections" | "llm" | "notifications",
   cursor?: string,
+  usageCursor?: string,
 ): Promise<AdminUserChildPage> {
   const path = `/admin/users/{user_id}/${tab}` as const;
   const { data, error, response } = await createAdminClient(token).GET(path, {
-    params: { path: { user_id: userId }, query: { cursor, limit: 25 } },
+    params: { path: { user_id: userId }, query: { cursor, usage_cursor: usageCursor, limit: 25 } },
     cache: "no-store",
   });
   if (error || !data) reject(response.status);
