@@ -1,0 +1,18 @@
+@import "../styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: rgb(var(--color-paper));
+    color: rgb(var(--color-ink));
+    font-family: var(--font-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-signal-teal));
+    outline-offset: 2px;
+  }
+}
