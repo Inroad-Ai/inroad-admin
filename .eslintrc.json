@@ -1,0 +1,21 @@
+{
+  "extends": "next/core-web-vitals",
+  "overrides": [
+    {
+      "files": ["components/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/lib/api/*", "@/lib/auth/session"],
+                "message": "Client components must never access privileged server modules."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

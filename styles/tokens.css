@@ -1,0 +1,326 @@
+/*
+ * Source of truth for every design token. Nothing else in the codebase
+ * hardcodes a hex, a pixel value, or a font declaration.
+ * Rationale for each value: docs/design-tokens.md.
+ */
+
+/*
+ * Night is the default theme and lives on :root, so a visitor with no stored
+ * choice (or with storage blocked) still gets it. The init script in
+ * app/layout.tsx always sets data-theme, and daylight overrides the colour
+ * and elevation tokens below. Every text and background pair used by the UI
+ * clears WCAG AA (4.5:1) in both themes.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ---- Color: raw palette ----
+     Values are "R G B" channel triplets, not hex or rgb(). This lets
+     Tailwind classes apply opacity modifiers (e.g. border-ink/15) via
+     rgb(var(--color-x) / <alpha-value>) in tailwind.config.ts. Any raw-CSS
+     usage must wrap the variable the same way: rgb(var(--color-x)). */
+
+  /* ink — text, three steps of emphasis */
+  --color-ink: 244 236 226;
+  --color-ink-muted: 160 146 132;
+  /* The quietest text that still clears AA on every surface: meta, hints, placeholders. */
+  --color-ink-faint: 148 135 122;
+
+  /* paper — page background */
+  --color-paper: 14 12 11;
+
+  /* surfaces — cards (surface) and cards nested inside them (surface-raised) */
+  --color-surface: 26 23 21;
+  --color-surface-raised: 36 32 29;
+
+  /* hairline dividers inside cards and tables. Cards themselves have no border. */
+  --color-line: 44 39 35;
+
+  /* amber — primary accent / CTA */
+  --color-signal-amber: 242 169 28;
+  --color-signal-amber-hover: 255 198 90;
+  --color-signal-amber-subtle: 54 41 17;
+
+  /* teal — secondary accent / links / focus */
+  --color-signal-teal: 109 190 180;
+  --color-signal-teal-hover: 143 208 199;
+  --color-signal-teal-subtle: 30 48 45;
+
+  /* error — muted rose */
+  --color-muted-rose: 233 147 130;
+  --color-muted-rose-subtle: 56 36 32;
+
+  /* success — muted green */
+  --color-success: 147 207 160;
+  --color-success-subtle: 34 50 38;
+
+  /* warning — ochre, distinct from amber (amber is already the CTA color) */
+  --color-warning: 214 170 82;
+  --color-warning-subtle: 52 42 22;
+
+  /* blue and violet — category tags only (recruiter, founder) */
+  --color-blue: 122 162 224;
+  --color-blue-subtle: 30 40 58;
+  --color-violet: 176 150 235;
+  --color-violet-subtle: 42 36 64;
+
+  /* text and glyphs sitting on an amber fill. Fixed in both themes: ink flips
+     light at night and would leave light-on-amber. */
+  --color-on-amber: 43 33 29;
+
+  /* Fixed white in both themes: monogram letters, and the tile behind company
+     logos, which are almost always drawn for a white background. */
+  --color-chalk: 255 255 255;
+
+  /* Company monogram fills. Fixed in both themes; chalk on each clears AA. */
+  --color-monogram-1: 43 118 110;
+  --color-monogram-2: 61 90 128;
+  --color-monogram-3: 91 75 161;
+  --color-monogram-4: 168 69 58;
+  --color-monogram-5: 138 90 43;
+  --color-monogram-6: 65 106 80;
+
+  /* Fixed dark shade at the far end of a company's tinted band, so chalk text
+     on the band clears AA in both themes. */
+  --color-hero-shade: 14 12 11;
+
+  /* modal and drawer backdrop, applied at 50% opacity. */
+  --color-scrim: 8 6 5;
+
+  /* NodeField canvas: ambient nodes, nodes that fit, and the bright core of
+     the centre node and fit nodes. */
+  --color-node: 255 226 190;
+  --color-node-fit: 242 169 28;
+  --color-node-core: 255 243 223;
+
+  /* ---- Color: semantic aliases — reach for these when the choice is about
+     role, not palette family. ---- */
+
+  --color-error: var(--color-muted-rose);
+  --color-error-subtle: var(--color-muted-rose-subtle);
+
+  /* ---- Translucent surfaces ----
+     Pre-mixed with alpha, like the glows below, so they read the same on any
+     page colour. The auth panel swaps its fill and chip shades by theme. */
+
+  --surface-lane: rgba(255, 236, 214, 0.028);
+  --surface-panel: rgb(var(--color-surface));
+  --surface-panel-chip: rgb(var(--color-surface-raised));
+
+  /* ---- Background glows ----
+     Soft colour washes behind heroes, auth and onboarding. Effects, like the
+     shadows below, so they carry their own alpha. */
+
+  --glow-amber: rgba(242, 169, 28, 0.3);
+  --glow-teal: rgba(109, 190, 180, 0.17);
+  --glow-ember: rgba(226, 112, 64, 0.16);
+
+  /* ---- Type ---- */
+
+  /* DM Sans for everything readable, DM Mono for eyebrows, data and meta.
+     The --font-dm-* variables are set by next/font in app/layout.tsx. */
+  --font-display:
+    var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Chart axis labels and inline tags only - never body copy. */
+  --text-2xs-size: 0.6875rem;
+  --text-2xs-line-height: 1.3;
+
+  /* Mono uppercase eyebrows, badges and table headers (.utility-label). */
+  --text-eyebrow-size: 0.71875rem;
+  --text-eyebrow-line-height: 1.2;
+
+  --text-xs-size: 0.75rem;
+  --text-xs-line-height: 1.4;
+
+  --text-sm-size: 0.875rem;
+  --text-sm-line-height: 1.5;
+
+  --text-base-size: 1rem;
+  --text-base-line-height: 1.6;
+
+  --text-lg-size: 1.125rem;
+  --text-lg-line-height: 1.6;
+
+  --text-xl-size: 1.375rem;
+  --text-xl-line-height: 1.3;
+
+  --text-2xl-size: 1.75rem;
+  --text-2xl-line-height: 1.25;
+
+  --text-3xl-size: 2.25rem;
+  --text-3xl-line-height: 1.15;
+
+  --text-4xl-size: 3rem;
+  --text-4xl-line-height: 1.1;
+
+  /* Display sizes. Fluid, so they live apart from the fixed reading scale above.
+     title: every page, auth and onboarding heading. section: landing section
+     heads. chapter / chapter-xl: the pinned story's titles. hero: landing hero. */
+  --text-title-size: clamp(2.5rem, 4.4vw, 4.125rem);
+  --text-title-line-height: 0.98;
+  /* Dashboard page titles: a label for where you are, not a poster. */
+  --text-page-title-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-page-title-line-height: 1.1;
+
+  --text-section-size: clamp(2.375rem, 5vw, 4.5rem);
+  --text-section-line-height: 0.98;
+
+  --text-chapter-size: clamp(2.5rem, 5.4vw, 5.5rem);
+  --text-chapter-line-height: 0.98;
+
+  --text-chapter-xl-size: clamp(5.5rem, 16vw, 14.375rem);
+  --text-chapter-xl-line-height: 0.9;
+
+  --text-hero-size: clamp(2.625rem, 7.2vw, 5.375rem);
+  --text-hero-line-height: 0.98;
+
+  /* Display headings: DM Sans pulled tight, the signature of the Cinema type. */
+  --tracking-display: -0.045em;
+  --tracking-heading: -0.025em;
+  --tracking-utility: 0.06em;
+  --leading-display: 0.98;
+
+  --font-weight-sans-regular: 400;
+  --font-weight-sans-medium: 500;
+  --font-weight-sans-semibold: 600;
+  --font-weight-sans-bold: 700;
+
+  /* ---- Spacing and layout ---- */
+  /* Tailwind's default 4px scale covers spacing. These are the fixed sizes
+     and grid templates components reference by name. */
+
+  /* Page side gutter: 20px on a 360px phone, growing to 40px on wide screens. */
+  --space-page: clamp(1.25rem, 3vw, 2.5rem);
+
+  --size-chart: 17rem; /* Overview chart canvases */
+  --size-console: 37.5rem; /* landing Ask console body */
+  --size-wall: 40rem; /* landing testimonial wall */
+  --size-story-track: 700vh; /* scroll length of the pinned story: about one screen per chapter */
+  --size-bleed: 160vw; /* glows wider than the viewport so their edges never show */
+  --size-bubble: 88%; /* console message bubbles */
+  --size-drawer: 85vw;
+  --size-panel: 44rem; /* right-hand editing panel */
+  /* Dashboard content width: fills a laptop, stays readable on a wide monitor. */
+  --size-page: 100rem;
+  --size-popover: calc(100vw - 1.5rem);
+
+  --grid-main-aside: minmax(0, 1fr) 17rem;
+  --grid-footer: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  --grid-console: 14.5rem minmax(0, 1fr);
+  --grid-story: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  --grid-story-rows: auto minmax(0, 1fr);
+  --grid-label-value: 4.5rem minmax(0, 1fr);
+  --grid-label-value-wide: 5.5rem minmax(0, 1fr);
+  --grid-sources: 1.5rem minmax(0, 1fr) auto;
+  --grid-sources-wide: 2rem minmax(0, 1fr) auto 6rem;
+  --grid-meter: 6rem minmax(0, 1fr) 2rem;
+  --grid-checklist: 4.5rem minmax(0, 1fr) auto;
+
+  /* ---- Border radius ---- */
+  /* Cards 14px, anything nested inside a card 10px, pills full. */
+
+  --radius-sm: 8px;
+  --radius-nest: 10px;
+  --radius-card: 14px;
+  --radius-full: 999px;
+
+  /* ---- Elevation ----
+     "Soft elevated": solid surfaces with no border, separated from the page
+     by layered shadow alone. Pure black at night, warm ink by day. The 1px
+     inset top highlight at night keeps a dark card's edge from dissolving
+     into a dark page. */
+
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 2px 6px rgba(0, 0, 0, 0.22), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 2px 4px rgba(0, 0, 0, 0.4),
+    0 8px 18px -4px rgba(0, 0, 0, 0.35), 0 22px 46px -14px rgba(0, 0, 0, 0.72);
+  --shadow-pop:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 4px rgba(0, 0, 0, 0.45),
+    0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 40px 80px -24px rgba(0, 0, 0, 0.65);
+  --shadow-nest: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.25);
+
+  /* Primary button: an amber glow under the pill plus a lit top edge. Same in
+     both themes, so daylight does not redefine it. */
+  --shadow-amber: 0 10px 30px -10px var(--glow-amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --shadow-amber-hover:
+    0 14px 40px -10px var(--glow-amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+  /* ---- Motion ---- */
+  /* Motion is restrained and communicates a change in state or hierarchy.
+     The matching TypeScript values live in lib/landing-motion.ts because
+     Framer Motion transitions are JavaScript objects. */
+
+  --motion-duration-fast: 160ms;
+  --motion-duration-base: 360ms;
+  --motion-duration-slow: 640ms;
+  --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Daylight. Keep this block after :root: both match <html>, and the attribute
+   selector's higher specificity is what lets it win. */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-ink: 43 33 29;
+  --color-ink-muted: 107 95 87;
+  --color-ink-faint: 120 108 98;
+
+  --color-paper: 250 246 241;
+
+  --color-surface: 255 255 255;
+  --color-surface-raised: 247 242 235;
+
+  --color-line: 236 228 218;
+
+  --color-signal-amber: 242 169 28;
+  --color-signal-amber-hover: 247 188 74;
+  --color-signal-amber-subtle: 253 238 210;
+
+  --color-signal-teal: 43 118 110;
+  --color-signal-teal-hover: 32 88 80;
+  --color-signal-teal-subtle: 227 240 238;
+
+  --color-muted-rose: 169 68 47;
+  --color-muted-rose-subtle: 247 234 231;
+
+  --color-success: 45 116 67;
+  --color-success-subtle: 230 240 233;
+
+  --color-warning: 126 87 16;
+  --color-warning-subtle: 244 234 214;
+
+  --color-blue: 40 82 150;
+  --color-blue-subtle: 229 236 247;
+  --color-violet: 92 66 168;
+  --color-violet-subtle: 237 232 247;
+
+  --color-scrim: 106 96 91;
+
+  --surface-lane: rgba(43, 33, 29, 0.035);
+  --surface-panel: rgb(var(--color-surface-raised));
+  --surface-panel-chip: rgb(var(--color-surface));
+
+  --color-node: 110 82 58;
+  --color-node-fit: 221 146 12;
+  --color-node-core: 221 146 12;
+
+  --glow-teal: rgba(43, 118, 110, 0.11);
+  --glow-ember: rgba(240, 140, 70, 0.16);
+
+  --shadow-card:
+    0 1px 2px rgba(43, 33, 29, 0.04), 0 2px 6px rgba(43, 33, 29, 0.04),
+    0 12px 32px -12px rgba(43, 33, 29, 0.1);
+  --shadow-card-hover:
+    0 1px 2px rgba(43, 33, 29, 0.05), 0 4px 12px rgba(43, 33, 29, 0.06),
+    0 20px 44px -14px rgba(43, 33, 29, 0.17);
+  --shadow-pop:
+    0 2px 4px rgba(43, 33, 29, 0.06), 0 16px 40px -8px rgba(43, 33, 29, 0.18),
+    0 40px 80px -24px rgba(43, 33, 29, 0.16);
+  --shadow-nest: 0 1px 2px rgba(43, 33, 29, 0.06), 0 2px 6px -2px rgba(43, 33, 29, 0.06);
+}
