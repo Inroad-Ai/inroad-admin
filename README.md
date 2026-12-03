@@ -49,6 +49,11 @@ The admin session is an `HttpOnly`, `SameSite=Strict` cookie. Browser code
 must never receive or store its value. See [SECURITY.md](SECURITY.md) and
 [repository-security.md](docs/repository-security.md) before the first PR.
 
+## Console layout
+
+[docs/admin-ui.md](docs/admin-ui.md) lists every page, how to find things in
+the console, and the shared components, chart rules and states each page uses.
+
 GitHub rulesets, repository visibility, deployment secrets, and a second
 approved CODEOWNER are organization-level controls. They cannot be created by
 local code; follow the checklist in `docs/repository-security.md` before any

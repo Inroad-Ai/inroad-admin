@@ -1,153 +1,177 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 
-import { ActionDialog } from "@/components/composed/ActionDialog";
+import {
+  ActionDialog,
+  ActionResult,
+  NoteField,
+  ReasonField,
+} from "@/components/composed/ActionDialog";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
+import { PlusIcon } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
+import { Panel } from "@/components/ui/Panel";
 import { Select } from "@/components/ui/Select";
-import { Textarea } from "@/components/ui/Textarea";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CellStack, Table, Td, Th, Tr } from "@/components/ui/Table";
 import { Timestamp } from "@/components/ui/Timestamp";
 import { inviteAdminAction, updateAdminAction, type AdminActionState } from "@/lib/actions/admins";
+import { humanize } from "@/lib/format";
 import type { AdminItem } from "@/lib/types";
 
 const INITIAL: AdminActionState = { ok: false, code: "idle", message: "" };
 const ROLES = ["viewer", "support", "operator", "owner"] as const;
+const REASONS = [
+  ["operations", "Operations"],
+  ["security_incident", "Security incident"],
+  ["support_request", "Support request"],
+] as const;
 
-function ReasonFields() {
+function RoleField({ defaultValue }: { defaultValue: string }) {
   return (
-    <>
-      <label className="grid gap-2 text-sm">
-        <span>Reason</span>
-        <Select name="reason" defaultValue="operations" required>
-          <option value="operations">Operations</option>
-          <option value="security_incident">Security incident</option>
-          <option value="support_request">Support request</option>
-        </Select>
-      </label>
-      <label className="grid gap-2 text-sm">
-        <span>Optional note</span>
-        <Textarea name="note" maxLength={500} />
-      </label>
-    </>
+    <Field label="Role">
+      <Select dense name="role" defaultValue={defaultValue}>
+        {ROLES.map((role) => (
+          <option key={role} value={role}>
+            {humanize(role)}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }
 
-function Result({ state }: { state: AdminActionState }) {
-  return state.message ? (
-    <p className="rounded-nest bg-surface-raised p-3 text-sm" role="status">
-      {state.message}
-    </p>
-  ) : null;
-}
-
-function InviteAdmin() {
+function AddAdmin() {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(inviteAdminAction, INITIAL);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Approve admin</Button>
+      <Button size="sm" icon={<PlusIcon />} onClick={() => setOpen(true)}>
+        Add administrator
+      </Button>
       <ActionDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Approve a Google account"
+        title="Add administrator"
         action={action}
         submitLabel="Add administrator"
         pending={pending}
       >
         <p className="text-sm text-ink-muted">
-          This pre-provisions admin access. It does not create a product user or send email.
+          Approves a Google account for this console. It does not create a product user or send an
+          email.
         </p>
-        <label className="grid gap-2 text-sm">
-          <span>Google email</span>
-          <Input name="email" type="email" required />
-        </label>
-        <label className="grid gap-2 text-sm">
-          <span>Name (optional)</span>
-          <Input name="name" maxLength={200} />
-        </label>
-        <label className="grid gap-2 text-sm">
-          <span>Role</span>
-          <Select name="role" defaultValue="viewer">
-            {ROLES.map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <ReasonFields />
-        <Result state={state} />
+        <Field label="Google email">
+          <Input dense name="email" type="email" required autoComplete="off" />
+        </Field>
+        <Field label="Name (optional)">
+          <Input dense name="name" maxLength={200} autoComplete="off" />
+        </Field>
+        <RoleField defaultValue="viewer" />
+        <ReasonField reasons={REASONS} defaultValue="operations" />
+        <NoteField />
+        <ActionResult {...state} />
       </ActionDialog>
     </>
   );
 }
 
-function AdminRow({ admin }: { admin: AdminItem }) {
+function ChangeAccess({ admin }: { admin: AdminItem }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(updateAdminAction, INITIAL);
   return (
-    <Card as="li" className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
-      <div>
-        <p className="font-medium">{admin.name}</p>
-        <p className="text-sm text-ink-muted">{admin.email}</p>
-        <p className="mt-2 text-sm">
-          {admin.role} · {admin.status} · Last activity:{" "}
-          {admin.last_login_at ? <Timestamp value={admin.last_login_at} /> : "never"}
-        </p>
-      </div>
-      <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
+    <>
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-label={`Change access for ${admin.email}`}
+        onClick={() => setOpen(true)}
+      >
         Change access
       </Button>
       <ActionDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={`Change ${admin.email}`}
+        title="Change access"
         action={action}
         submitLabel="Save and revoke sessions"
         pending={pending}
       >
         <input type="hidden" name="adminId" value={admin.id} />
-        <label className="grid gap-2 text-sm">
-          <span>Role</span>
-          <Select name="role" defaultValue={admin.role}>
-            {ROLES.map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
+        <p className="text-left text-sm text-ink-muted">
+          <span className="font-sans-semibold text-ink">{admin.email}</span> will be signed out
+          everywhere.
+        </p>
+        <RoleField defaultValue={admin.role} />
+        <Field label="Status">
+          <Select dense name="status" defaultValue={admin.status}>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
           </Select>
-        </label>
-        <label className="grid gap-2 text-sm">
-          <span>Status</span>
-          <Select name="status" defaultValue={admin.status}>
-            <option value="active">active</option>
-            <option value="disabled">disabled</option>
-          </Select>
-        </label>
-        <ReasonFields />
-        <Result state={state} />
+        </Field>
+        <ReasonField reasons={REASONS} defaultValue="operations" />
+        <NoteField />
+        <ActionResult {...state} />
       </ActionDialog>
-    </Card>
+    </>
   );
 }
 
-export function AdminManagement({ admins }: { admins: AdminItem[] }) {
+export function AdminManagement({ admins, pager }: { admins: AdminItem[]; pager: ReactNode }) {
   return (
-    <>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-2xl text-sm text-ink-muted">
-          Admin identities are separate from product users. Role or status changes revoke every
-          session immediately.
-        </p>
-        <InviteAdmin />
-      </div>
-      <ul className="mt-6 grid gap-4">
+    <Panel
+      flush
+      title="Console access"
+      description="Changing a role or status signs that person out everywhere."
+      meta={<AddAdmin />}
+    >
+      <Table
+        caption="Administrators"
+        head={
+          <>
+            <Th>Administrator</Th>
+            <Th>Role</Th>
+            <Th>Status</Th>
+            <Th align="right">Last sign-in</Th>
+            <Th align="right">
+              <span className="sr-only">Actions</span>
+            </Th>
+          </>
+        }
+      >
         {admins.map((admin) => (
-          <AdminRow key={admin.id} admin={admin} />
+          <Tr key={admin.id}>
+            <Td>
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar name={admin.name || admin.email} size="sm" />
+                <CellStack
+                  title={<span className="font-sans-semibold">{admin.name}</span>}
+                  detail={admin.email}
+                />
+              </span>
+            </Td>
+            <Td>
+              <Badge tone={admin.role === "owner" ? "amber" : "neutral"}>
+                {humanize(admin.role)}
+              </Badge>
+            </Td>
+            <Td>
+              <StatusBadge status={admin.status} />
+            </Td>
+            <Td align="right" muted>
+              {admin.last_login_at ? <Timestamp value={admin.last_login_at} /> : "Never"}
+            </Td>
+            <Td align="right">
+              <ChangeAccess admin={admin} />
+            </Td>
+          </Tr>
         ))}
-      </ul>
-    </>
+      </Table>
+      {pager}
+    </Panel>
   );
 }

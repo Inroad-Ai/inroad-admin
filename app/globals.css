@@ -9,10 +9,65 @@
     background-color: rgb(var(--color-paper));
     color: rgb(var(--color-ink));
     font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-color: rgb(var(--color-ink) / 0.2) transparent;
+    scrollbar-width: thin;
+  }
+
+  ::selection {
+    background-color: rgb(var(--color-signal-amber));
+    color: rgb(var(--color-on-amber));
   }
 
   :focus-visible {
     outline: 2px solid rgb(var(--color-signal-teal));
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Table heads, eyebrows and other mono labels. Same class as inroad-web. */
+  .utility-label {
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-sans-medium);
+    font-size: var(--text-eyebrow-size);
+    line-height: var(--text-eyebrow-line-height);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-utility);
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Marks the step an issue link jumped to. */
+@keyframes run-step-flash {
+  from {
+    background-color: rgb(var(--color-warning-subtle));
+    border-color: rgb(var(--color-warning));
+  }
+}
+
+.run-step-flash {
+  animation: run-step-flash 1.6s var(--motion-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

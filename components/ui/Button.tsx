@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "quiet" | "ghost";
-type Size = "sm" | "md" | "lg";
+type Variant = "primary" | "quiet" | "ghost" | "danger";
+type Size = "sm" | "control" | "md" | "lg";
 type IconPosition = "start" | "end";
 
 const VARIANTS: Record<Variant, string> = {
@@ -10,10 +10,13 @@ const VARIANTS: Record<Variant, string> = {
     "bg-signal-amber text-on-amber shadow-amber hover:bg-signal-amber-hover hover:shadow-amber-hover",
   quiet: "border border-ink/15 bg-ink/5 text-ink hover:bg-ink/10",
   ghost: "text-ink-muted hover:bg-ink/5 hover:text-ink",
+  danger: "bg-error-subtle text-error hover:bg-error/25",
 };
 
 const SIZES: Record<Size, string> = {
   sm: "h-9 gap-1.5 px-4 text-sm",
+  /* Lines up with dense inputs and IconButton. */
+  control: "h-10 gap-2 px-5 text-sm",
   md: "h-11 gap-2 px-5 text-sm",
   lg: "h-12 gap-2 px-6 text-base",
 };
@@ -31,11 +34,14 @@ interface SharedProps {
 interface ButtonProps extends SharedProps, ButtonHTMLAttributes<HTMLButtonElement> {
   href?: undefined;
   loading?: boolean;
+  prefetch?: undefined;
 }
 
 interface ButtonLinkProps extends SharedProps, AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
   loading?: undefined;
+  /** Disable prefetch for GET links that intentionally have side effects. */
+  prefetch?: boolean;
 }
 
 function Spinner() {
@@ -63,6 +69,7 @@ export function Button({
   iconPosition = "start",
   loading = false,
   href,
+  prefetch,
   children,
   ...props
 }: ButtonProps | ButtonLinkProps) {
@@ -77,8 +84,23 @@ export function Button({
   );
 
   if (href !== undefined) {
+    // A one-time download must never pass through Next's router: depending on
+    // the Next version, even `prefetch={false}` links can be prefetched on
+    // hover. Its first GET is deliberately reserved for the user click.
+    if (prefetch === false) {
+      return (
+        <a href={href} className={classes} {...(props as AnchorHTMLAttributes<HTMLAnchorElement>)}>
+          {content}
+        </a>
+      );
+    }
     return (
-      <Link href={href} className={classes} {...(props as AnchorHTMLAttributes<HTMLAnchorElement>)}>
+      <Link
+        href={href}
+        prefetch={prefetch}
+        className={classes}
+        {...(props as AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
         {content}
       </Link>
     );

@@ -2,20 +2,22 @@
 
 import { useActionState, useState } from "react";
 
-import { ActionDialog } from "@/components/composed/ActionDialog";
+import { ActionDialog, ActionResult, NoteField } from "@/components/composed/ActionDialog";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
 import { cancelRunAction, retryRunAction } from "@/lib/actions/runs";
 
 export function RunActions({
   runId,
   canRetry,
   canCancel,
+  className = "",
 }: {
   runId: string;
   canRetry: boolean;
   canCancel: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState<"retry" | "cancel" | null>(null);
   const [state, action, pending] = useActionState(retryRunAction, {
@@ -29,10 +31,14 @@ export function RunActions({
     message: "",
   });
   return (
-    <div className="mt-5">
-      {canRetry ? <Button onClick={() => setOpen("retry")}>Retry run</Button> : null}
+    <div className={`flex gap-2 ${className}`}>
+      {canRetry ? (
+        <Button size="sm" onClick={() => setOpen("retry")}>
+          Retry run
+        </Button>
+      ) : null}
       {canCancel ? (
-        <Button className="ml-2" variant="quiet" onClick={() => setOpen("cancel")}>
+        <Button size="sm" variant="danger" onClick={() => setOpen("cancel")}>
           Cancel run
         </Button>
       ) : null}
@@ -49,20 +55,14 @@ export function RunActions({
         <p className="text-sm text-ink-muted">
           A new run will be created and linked to this failed run in the audit log.
         </p>
-        <label className="grid gap-2 text-sm">
-          <span>Optional note</span>
-          <Textarea name="note" maxLength={500} />
-        </label>
-        {state.message ? (
-          <div className="rounded-nest bg-surface-raised p-3 text-sm" role="status">
-            <p>{state.message}</p>
-            {state.runId ? (
-              <Button className="mt-3" size="sm" variant="quiet" href={`/runs/${state.runId}`}>
-                Open retry
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
+        <NoteField />
+        <ActionResult ok={state.ok} message={state.message}>
+          {state.runId ? (
+            <Button size="sm" variant="quiet" href={`/runs/${state.runId}`}>
+              Open the new run
+            </Button>
+          ) : null}
+        </ActionResult>
       </ActionDialog>
       <ActionDialog
         open={open === "cancel"}
@@ -71,6 +71,7 @@ export function RunActions({
         action={cancelAction}
         submitLabel="Cancel run"
         pending={cancelPending}
+        danger
       >
         <input type="hidden" name="runId" value={runId} />
         <input type="hidden" name="reason" value="operations" />
@@ -78,19 +79,11 @@ export function RunActions({
           Type the user&apos;s complete email to cancel this active run. The worker is stopped best
           effort.
         </p>
-        <label className="grid gap-2 text-sm">
-          <span>User email confirmation</span>
-          <Input name="confirm" type="email" required autoComplete="off" />
-        </label>
-        <label className="grid gap-2 text-sm">
-          <span>Optional note</span>
-          <Textarea name="note" maxLength={500} />
-        </label>
-        {cancelState.message ? (
-          <div className="rounded-nest bg-surface-raised p-3 text-sm" role="status">
-            {cancelState.message}
-          </div>
-        ) : null}
+        <Field label="User email">
+          <Input dense name="confirm" type="email" required autoComplete="off" />
+        </Field>
+        <NoteField />
+        <ActionResult ok={cancelState.ok} message={cancelState.message} />
       </ActionDialog>
     </div>
   );

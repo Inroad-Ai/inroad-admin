@@ -1,57 +1,129 @@
-import { AutoRefresh } from "@/components/composed/AutoRefresh";
-import { EmptyReadState } from "@/components/composed/ReadState";
-import { Card } from "@/components/ui/Card";
-import { Timestamp } from "@/components/ui/Timestamp";
-import { getHealth, getHealthHistory, getQueues } from "@/lib/api/phase3";
-import { getAdminSessionToken } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 
-export default async function HealthPage() {
+import { AutoRefresh } from "@/components/composed/AutoRefresh";
+import { ServiceCard } from "@/components/composed/health/ServiceCard";
+import { AccessDenied, EmptyReadState } from "@/components/composed/ReadState";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
+import { StatStrip } from "@/components/ui/Stat";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Dash, Table, Td, Th, Tr } from "@/components/ui/Table";
+import { AdminApiError } from "@/lib/api/admin";
+import { optional } from "@/lib/api/optional";
+import { getHealth, getHealthHistory, getQueues } from "@/lib/api/health";
+import { getAdminSessionToken } from "@/lib/auth/session";
+import { formatNumber } from "@/lib/format";
+import { summarizeHistory, type HealthRange } from "@/lib/health-history";
+import { summarizeHealth } from "@/lib/health-summary";
+import { hrefWith } from "@/lib/hrefs";
+
+const RANGES: [HealthRange, string][] = [
+  ["24h", "24 hours"],
+  ["7d", "7 days"],
+];
+
+export default async function HealthPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string }>;
+}) {
+  const range: HealthRange = (await searchParams).range === "7d" ? "7d" : "24h";
   const token = await getAdminSessionToken();
-  const [health, queues] = await Promise.all([getHealth(token!), getQueues(token!)]);
-  const history = health[0] ? await getHealthHistory(token!, health[0].service) : null;
-  return (
-    <section>
-      <AutoRefresh intervalMs={30_000} />
-      <p className="eyebrow">Auto-sampled every minute</p>
-      <h1>System health</h1>
-      {health.length === 0 ? <EmptyReadState resource="health samples" /> : null}
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {health.map((sample) => (
-          <Card key={sample.service} as="article" padding="sm" className="border border-line">
-            <p className="font-mono text-xs uppercase text-ink-faint">{sample.service}</p>
-            <p
-              className={`mt-2 text-xl font-semibold ${sample.status === "ok" ? "text-success" : "text-error"}`}
-            >
-              {sample.status}
-            </p>
-            <p className="mt-2 text-xs text-ink-muted">
-              <Timestamp value={sample.checked_at} />
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              {sample.latency_ms === null ? "No latency recorded" : `${sample.latency_ms} ms`}
-            </p>
-          </Card>
-        ))}
-      </div>
-      {history ? (
-        <Card as="section" className="mt-8" padding="md">
-          <h2>Recent samples: {history.service}</h2>
-          <p className="mt-2 text-sm text-ink-muted">
-            {history.items.length} samples in the last 24 hours. Each sample records readiness,
-            latency, and dependency state.
-          </p>
-        </Card>
-      ) : null}
-      <h2 className="mt-10">Queues</h2>
-      <div className="mt-3 grid gap-3">
-        {queues.map((queue) => (
-          <Card key={queue.queue} padding="sm" className="border border-line">
-            <strong>{queue.queue}</strong>
-            <span className="ml-4">Depth: {queue.depth}</span>
-            <span className="ml-4">Worker: {queue.worker_healthy ? "healthy" : "missing"}</span>
-          </Card>
-        ))}
-      </div>
-    </section>
-  );
+  if (!token) redirect("/login");
+  try {
+    const [health, queues] = await Promise.all([getHealth(token), getQueues(token)]);
+    const histories = await Promise.all(
+      health.map((sample) => optional(getHealthHistory(token, sample.service, range))),
+    );
+    const summary = summarizeHealth(health, queues);
+    return (
+      <>
+        <AutoRefresh intervalMs={range === "24h" ? 30_000 : 120_000} />
+        <PageHeader
+          title="System health"
+          description="Every service is checked once a minute. This page refreshes itself."
+          actions={
+            <SegmentedLinks
+              label="History range"
+              items={RANGES.map(([value, label]) => ({
+                href: hrefWith("/health", {}, { range: value }),
+                label,
+                active: value === range,
+              }))}
+            />
+          }
+        />
+        <div className="grid gap-5">
+          <StatStrip
+            label="System summary"
+            items={[
+              { label: "Status", value: summary.title, hint: summary.detail },
+              { label: "Services ok", value: `${summary.servicesOk} of ${health.length}` },
+              { label: "Workers healthy", value: `${summary.workersOk} of ${queues.length}` },
+              { label: "Queued jobs", value: formatNumber(summary.queued) },
+            ]}
+          />
+          {health.length ? (
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+              {health.map((sample, index) => {
+                const history = histories[index];
+                return (
+                  <ServiceCard
+                    key={sample.service}
+                    sample={sample}
+                    range={range}
+                    history={history ? summarizeHistory(history.items, range) : null}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <Card padding="none">
+              <EmptyReadState
+                resource="health samples"
+                description="The admin worker writes the first sample within a minute of starting."
+              />
+            </Card>
+          )}
+          <Panel flush title="Queues" description="Waiting jobs and the worker that serves them.">
+            {queues.length ? (
+              <Table
+                caption="Job queues"
+                minWidth="min-w-[36rem]"
+                head={
+                  <>
+                    <Th>Queue</Th>
+                    <Th>Worker</Th>
+                    <Th align="right">Waiting jobs</Th>
+                    <Th>Last heartbeat</Th>
+                  </>
+                }
+              >
+                {queues.map((queue) => (
+                  <Tr key={queue.queue}>
+                    <Td className="font-mono text-xs">{queue.queue}</Td>
+                    <Td>
+                      <StatusBadge status={queue.worker_healthy ? "healthy" : "missing"} />
+                    </Td>
+                    <Td numeric>{formatNumber(queue.depth)}</Td>
+                    <Td muted className="font-mono text-xs">
+                      {queue.health_check || <Dash />}
+                    </Td>
+                  </Tr>
+                ))}
+              </Table>
+            ) : (
+              <EmptyReadState resource="queues" />
+            )}
+          </Panel>
+        </div>
+      </>
+    );
+  } catch (error) {
+    if (error instanceof AdminApiError && error.status === 401) redirect("/login");
+    if (error instanceof AdminApiError && error.status === 403) return <AccessDenied />;
+    throw error;
+  }
 }

@@ -1,128 +1,140 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { ActivationFunnel } from "@/components/composed/overview/ActivationFunnel";
-import { OverviewKpis } from "@/components/composed/overview/OverviewKpis";
-import { ResearchVolumeChart } from "@/components/composed/overview/ResearchVolumeChart";
-import { RunOutcomesChart } from "@/components/composed/overview/RunOutcomesChart";
-import { SignupsChart } from "@/components/composed/overview/SignupsChart";
+import { HealthBanner } from "@/components/composed/overview/HealthBanner";
+import { MetricsTable } from "@/components/composed/overview/MetricsTable";
+import {
+  OutcomesPanel,
+  ResearchPanel,
+  SignupsPanel,
+} from "@/components/composed/overview/TrendPanels";
+import {
+  ModelUsagePanel,
+  OlostepCreditsPanel,
+} from "@/components/composed/overview/UsageTrendPanels";
+import { parseRange, RangeTabs } from "@/components/composed/RangeTabs";
 import { AccessDenied } from "@/components/composed/ReadState";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Button } from "@/components/ui/Button";
+import { Funnel } from "@/components/ui/charts/Funnel";
+import { ExternalLinkIcon } from "@/components/ui/Icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { StatStrip } from "@/components/ui/Stat";
 import { AdminApiError } from "@/lib/api/admin";
+import { getLLMUsage } from "@/lib/api/llm";
+import { optional } from "@/lib/api/optional";
+import { getHealth, getQueues } from "@/lib/api/health";
+import { getSourcingStats } from "@/lib/api/sourcing";
 import { getFunnel, getOverview, getTimeseries } from "@/lib/api/stats";
 import { getAdminSessionToken } from "@/lib/auth/session";
 import { env } from "@/lib/env";
-import type { AdminStatsRange } from "@/lib/types/stats";
-
-const RANGES: AdminStatsRange[] = ["7d", "30d", "90d"];
-
-function statsRange(value: string | undefined): AdminStatsRange {
-  return value && RANGES.includes(value as AdminStatsRange) ? (value as AdminStatsRange) : "30d";
-}
+import { formatNumber } from "@/lib/format";
 
 export default async function OverviewPage({
   searchParams,
 }: {
   searchParams: Promise<{ range?: string }>;
 }) {
-  const range = statsRange((await searchParams).range);
+  const range = parseRange((await searchParams).range);
   const token = await getAdminSessionToken();
-  if (!token) return null;
+  if (!token) redirect("/login");
   try {
     const bucket = range === "90d" ? "week" : "day";
-    const [overview, signups, research, outcomes, funnel] = await Promise.all([
-      getOverview(token, range),
-      getTimeseries(token, "signups", range, bucket),
-      getTimeseries(token, "research_runs", range, bucket),
-      getTimeseries(token, "pipeline_outcomes", range, bucket),
-      getFunnel(token, range),
-    ]);
-    const hasActivity =
-      signups.points.some((point) => (point.value ?? 0) > 0) ||
-      research.points.some((point) => (point.value ?? 0) > 0) ||
-      outcomes.points.some((point) => (point.value ?? 0) > 0) ||
-      funnel.steps.some((step) => step.users > 0);
+    const [overview, signups, research, outcomes, funnel, sourcing, llm, health, queues] =
+      await Promise.all([
+        getOverview(token, range),
+        getTimeseries(token, "signups", range, bucket),
+        getTimeseries(token, "research_runs", range, bucket),
+        getTimeseries(token, "pipeline_outcomes", range, bucket),
+        getFunnel(token, range),
+        optional(getSourcingStats(token, range)),
+        optional(getLLMUsage(token, range)),
+        optional(getHealth(token)),
+        optional(getQueues(token)),
+      ]);
+    const external = [
+      ["Sentry", env.INROAD_ADMIN_SENTRY_ISSUES_URL],
+      ["PostHog", env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL],
+    ].filter((link): link is [string, string] => Boolean(link[1]));
+
     return (
-      <section aria-labelledby="overview-heading">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-sm uppercase tracking-utility text-signal-amber">
-              Overview
-            </p>
-            <h1 id="overview-heading" className="mt-2 text-3xl font-semibold tracking-heading">
-              Platform operations
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">All timestamps are UTC.</p>
-            {env.INROAD_ADMIN_SENTRY_ISSUES_URL || env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL ? (
-              <p className="mt-2 flex flex-wrap gap-3 text-sm">
-                {env.INROAD_ADMIN_SENTRY_ISSUES_URL ? (
-                  <a
-                    href={env.INROAD_ADMIN_SENTRY_ISSUES_URL}
-                    className="text-signal-teal underline underline-offset-4"
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    Error issues
-                  </a>
-                ) : null}
-                {env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL ? (
-                  <a
-                    href={env.INROAD_ADMIN_POSTHOG_DASHBOARD_URL}
-                    className="text-signal-teal underline underline-offset-4"
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    Product dashboard
-                  </a>
-                ) : null}
-              </p>
-            ) : null}
+      <>
+        <PageHeader
+          title="Overview"
+          description="Growth, activation and research at a glance. Charts use UTC days."
+          actions={
+            <>
+              {external.map(([label, href]) => (
+                <Button
+                  key={label}
+                  href={href}
+                  prefetch={false}
+                  target="_blank"
+                  rel="noreferrer"
+                  size="sm"
+                  variant="ghost"
+                  icon={<ExternalLinkIcon />}
+                  iconPosition="end"
+                >
+                  {label}
+                </Button>
+              ))}
+              <RangeTabs pathname="/overview" range={range} />
+            </>
+          }
+        />
+        <div className="grid gap-5">
+          <HealthBanner health={health} queues={queues} />
+          <StatStrip
+            label="Headline metrics"
+            items={[
+              {
+                label: "New signups",
+                value: formatNumber(overview.signups.value),
+                delta: { percent: overview.signups.delta_percent },
+              },
+              {
+                label: "Activated users",
+                value: formatNumber(overview.activated_users.value),
+                delta: { percent: overview.activated_users.delta_percent },
+              },
+              {
+                label: "Research runs",
+                value: formatNumber(overview.research_runs.value),
+                delta: { percent: overview.research_runs.delta_percent },
+              },
+              {
+                label: "Pipeline success rate",
+                value: `${overview.pipeline_success_rate.value}%`,
+                delta: { percent: overview.pipeline_success_rate.delta_percent },
+              },
+            ]}
+          />
+          <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid min-w-0 xl:col-span-2">
+              <SignupsPanel series={signups} />
+            </div>
+            <Panel title="Activation funnel" description="People who signed up in this range.">
+              <Funnel
+                steps={funnel.steps.map((step) => ({
+                  key: step.key,
+                  label: step.label,
+                  users: step.users,
+                  rate: step.conversion_rate ?? null,
+                }))}
+              />
+            </Panel>
           </div>
-          <nav
-            aria-label="Statistics range"
-            className="inline-flex rounded-full bg-surface-raised p-1"
-          >
-            {RANGES.map((option) => (
-              <Link
-                key={option}
-                href={`/overview?range=${option}`}
-                aria-current={range === option ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 font-mono text-xs uppercase tracking-utility transition ${
-                  range === option
-                    ? "bg-signal-amber text-on-amber shadow-amber"
-                    : "text-ink-muted hover:bg-surface hover:text-ink"
-                }`}
-              >
-                {option}
-              </Link>
-            ))}
-          </nav>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <ResearchPanel series={research} />
+            <OutcomesPanel series={outcomes} />
+          </div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <OlostepCreditsPanel sourcing={sourcing} />
+            <ModelUsagePanel llm={llm} />
+          </div>
+          <MetricsTable overview={overview} />
         </div>
-        <div className="mt-7">
-          <OverviewKpis overview={overview} />
-        </div>
-        {!hasActivity ? (
-          <Card
-            as="section"
-            padding="md"
-            className="mt-6 border border-line"
-            aria-label="No activity"
-          >
-            <h2 className="text-lg font-semibold">No activity in this range</h2>
-            <EmptyState className="mt-2">
-              No signups, research runs, pipeline outcomes, or funnel activity occurred in the
-              selected UTC range.
-            </EmptyState>
-          </Card>
-        ) : null}
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
-          <SignupsChart series={signups} />
-          <ResearchVolumeChart series={research} />
-          <RunOutcomesChart series={outcomes} />
-          <ActivationFunnel funnel={funnel} />
-        </div>
-      </section>
+      </>
     );
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 401) redirect("/login");

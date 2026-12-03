@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getAdminSessionToken } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 
-export async function GET(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
+export async function POST(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await context.params;
   const token = request.nextUrl.searchParams.get("token");
   if (!z.string().uuid().safeParse(jobId).success || !token || token.length < 20) {
@@ -13,8 +13,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
   const session = await getAdminSessionToken();
   if (!session) return Response.json({ error: "Session expired." }, { status: 401 });
   const upstream = await fetch(
-    `${env.INROAD_ADMIN_API_URL}/admin/exports/${jobId}?token=${encodeURIComponent(token)}`,
-    { headers: { Authorization: `Bearer ${session}` }, cache: "no-store", redirect: "manual" },
+    `${env.INROAD_ADMIN_API_URL}/admin/exports/${jobId}/download?token=${encodeURIComponent(token)}`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session}` },
+      cache: "no-store",
+      redirect: "manual",
+    },
   );
   if (!upstream.ok) {
     return Response.json(
@@ -27,9 +32,11 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
   return new Response(await upstream.arrayBuffer(), {
     status: 200,
     headers: {
-      "Content-Type": "application/json",
+      "Content-Type": upstream.headers.get("content-type") || "application/pdf",
       "Content-Disposition": upstream.headers.get("content-disposition") || "attachment",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-store, private",
+      Pragma: "no-cache",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

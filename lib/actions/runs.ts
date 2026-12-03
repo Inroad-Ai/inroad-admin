@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { createAdminClient } from "@/lib/api/client";
 import { getAdminSessionToken } from "@/lib/auth/session";
-import { env } from "@/lib/env";
 
 export type RunActionState = {
   ok: boolean;
@@ -86,21 +85,22 @@ export async function cancelRunAction(
   const token = await getAdminSessionToken();
   if (!token) return { ok: false, code: "session_expired", message: "Your session has expired." };
   try {
-    const response = await fetch(
-      `${env.INROAD_ADMIN_API_URL}/admin/runs/${parsed.data.runId}/cancel`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reason: parsed.data.reason,
-          note: parsed.data.note,
-          confirm: parsed.data.confirm,
-        }),
-        cache: "no-store",
+    const { error } = await createAdminClient(token).POST("/admin/runs/{run_id}/cancel", {
+      params: { path: { run_id: parsed.data.runId } },
+      body: {
+        reason: parsed.data.reason,
+        note: parsed.data.note,
+        confirm: parsed.data.confirm,
       },
-    );
-    if (!response.ok)
-      return { ok: false, code: "cancel_failed", message: "The run could not be cancelled." };
+    });
+    if (error) {
+      const body = error as { error?: { code?: string; message?: string } } | undefined;
+      return {
+        ok: false,
+        code: body?.error?.code || "cancel_failed",
+        message: body?.error?.message || "The run could not be cancelled.",
+      };
+    }
     revalidatePath(`/runs/${parsed.data.runId}`);
     revalidatePath("/runs");
     revalidatePath("/audit");

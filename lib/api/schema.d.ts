@@ -1152,23 +1152,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/users/{user_id}/reveal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reveal */
-        post: operations["reveal_admin_users__user_id__reveal_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/users/{user_id}/force-logout": {
         parameters: {
             query?: never;
@@ -1180,23 +1163,6 @@ export interface paths {
         put?: never;
         /** Force Logout */
         post: operations["force_logout_admin_users__user_id__force_logout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{user_id}/mark-verified": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark Verified */
-        post: operations["mark_verified_admin_users__user_id__mark_verified_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1265,23 +1231,6 @@ export interface paths {
         put?: never;
         /** Delete User */
         post: operations["delete_user_admin_users__user_id__delete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{user_id}/rebuild-feed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rebuild Feed */
-        post: operations["rebuild_feed_admin_users__user_id__rebuild_feed_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1686,10 +1635,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Export Status Or Download */
-        get: operations["export_status_or_download_admin_exports__job_id__get"];
+        /** Export Status */
+        get: operations["export_status_admin_exports__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exports/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download Export
+         * @description Consume a one-time export only through an explicit user POST.
+         *
+         *     Browsers and security scanners may speculatively GET links. Keeping the
+         *     state-changing consumption off GET prevents them from burning the token.
+         */
+        post: operations["download_export_admin_exports__job_id__download_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1766,6 +1738,8 @@ export interface components {
             created_at: string;
             /** Admin User Id */
             admin_user_id: string | null;
+            /** Admin Email */
+            admin_email: string | null;
             /** Action */
             action: string;
             /** Target Type */
@@ -1774,6 +1748,8 @@ export interface components {
             target_id: string | null;
             /** Target User Id */
             target_user_id: string | null;
+            /** Target User Email */
+            target_user_email: string | null;
             /** Reason */
             reason: string | null;
             /** Note */
@@ -1855,6 +1831,22 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminConnectionItem"][];
         };
+        /** AdminCoverageItem */
+        AdminCoverageItem: {
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /**
+             * Items
+             * @default 0
+             */
+            items: number;
+            /** Reason */
+            reason?: string | null;
+            /** Fresh Until */
+            fresh_until?: string | null;
+        };
         /** AdminFailureItem */
         AdminFailureItem: {
             /**
@@ -1905,6 +1897,35 @@ export interface components {
             next_cursor?: string | null;
             /** Items */
             items: components["schemas"]["AdminFailureItem"][];
+        };
+        /** AdminFeed */
+        AdminFeed: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Items */
+            items: components["schemas"]["AdminFeedMatch"][];
+        };
+        /** AdminFeedMatch */
+        AdminFeedMatch: {
+            /**
+             * Match Id
+             * Format: uuid
+             */
+            match_id: string;
+            /** Domain */
+            domain: string;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** AdminFunnelStep */
         AdminFunnelStep: {
@@ -2147,6 +2168,11 @@ export interface components {
             by_provider: components["schemas"]["AdminLLMUsageProvider"][];
             /** Daily */
             daily: components["schemas"]["AdminLLMUsagePoint"][];
+            /**
+             * By Purpose
+             * @default []
+             */
+            by_purpose: components["schemas"]["AdminLLMUsagePurpose"][];
         };
         /** AdminLLMUsagePoint */
         AdminLLMUsagePoint: {
@@ -2180,6 +2206,42 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /**
+         * AdminLLMUsagePurpose
+         * @description One product purpose, such as resume_parse or career_arc_parse.
+         */
+        AdminLLMUsagePurpose: {
+            /** Purpose */
+            purpose: string;
+            /** Events */
+            events: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Users */
+            users: number;
+            /** Daily */
+            daily: components["schemas"]["AdminLLMUsagePurposePoint"][];
+        };
+        /** AdminLLMUsagePurposePoint */
+        AdminLLMUsagePurposePoint: {
+            /**
+             * Bucket Start
+             * Format: date-time
+             */
+            bucket_start: string;
+            /** Events */
+            events: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
         /** AdminLLMUsageTotals */
         AdminLLMUsageTotals: {
             /** Events */
@@ -2192,6 +2254,13 @@ export interface components {
             latency_ms: number;
             /** Succeeded */
             succeeded?: number | null;
+        };
+        /** AdminListPage */
+        AdminListPage: {
+            /** Items */
+            items: components["schemas"]["AdminItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** AdminMeResponse */
         AdminMeResponse: {
@@ -2260,6 +2329,150 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminNotificationItem"][];
         };
+        /** AdminOlostepAnalytics */
+        AdminOlostepAnalytics: {
+            totals: components["schemas"]["AdminOlostepTotals"];
+            /** By Workload */
+            by_workload: components["schemas"]["AdminOlostepWorkload"][];
+            /** Daily */
+            daily: components["schemas"]["AdminOlostepPoint"][];
+        };
+        /** AdminOlostepPoint */
+        AdminOlostepPoint: {
+            /**
+             * Bucket Start
+             * Format: date-time
+             */
+            bucket_start: string;
+            /**
+             * Research Requests
+             * @default 0
+             */
+            research_requests: number;
+            /**
+             * Discovery Requests
+             * @default 0
+             */
+            discovery_requests: number;
+            /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
+            /**
+             * Failures
+             * @default 0
+             */
+            failures: number;
+        };
+        /** AdminOlostepTotals */
+        AdminOlostepTotals: {
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Budgeted Requests
+             * @default 0
+             */
+            budgeted_requests: number;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
+            /**
+             * Cache Hit Rate
+             * @default 0
+             */
+            cache_hit_rate: number;
+            /**
+             * Failures
+             * @default 0
+             */
+            failures: number;
+            /**
+             * Searches
+             * @default 0
+             */
+            searches: number;
+            /**
+             * Scrapes
+             * @default 0
+             */
+            scrapes: number;
+            /**
+             * Query Searches
+             * @default 0
+             */
+            query_searches: number;
+            /**
+             * Resolution Searches
+             * @default 0
+             */
+            resolution_searches: number;
+            /**
+             * Documents Added
+             * @default 0
+             */
+            documents_added: number;
+            /**
+             * Documents Replaced
+             * @default 0
+             */
+            documents_replaced: number;
+            /**
+             * Duplicates Skipped
+             * @default 0
+             */
+            duplicates_skipped: number;
+            /**
+             * Gaps Identified
+             * @default 0
+             */
+            gaps_identified: number;
+            /**
+             * Refused Actions
+             * @default 0
+             */
+            refused_actions: number;
+        };
+        /** AdminOlostepWorkload */
+        AdminOlostepWorkload: {
+            /** Workload */
+            workload: string;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Budgeted Requests
+             * @default 0
+             */
+            budgeted_requests: number;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
+            /**
+             * Failures
+             * @default 0
+             */
+            failures: number;
+        };
         /** AdminOutreachItem */
         AdminOutreachItem: {
             /**
@@ -2278,6 +2491,8 @@ export interface components {
             sequence_index: number;
             /** Subject */
             subject: string | null;
+            /** Body */
+            body: string;
             /** Sent At */
             sent_at: string | null;
             /**
@@ -2297,7 +2512,7 @@ export interface components {
          * AdminPermission
          * @enum {string}
          */
-        AdminPermission: "admin.me.read" | "audit.read_own" | "stats.read" | "health.read" | "users.read" | "companies.read" | "runs.read" | "sourcing.read" | "intel.read" | "users.reveal_pii" | "users.force_logout" | "users.mark_verified" | "users.disable" | "users.enable" | "users.export" | "users.delete" | "runs.retry" | "runs.cancel" | "companies.rerun_research" | "intel.rebuild_feed" | "sourcing.pause_source" | "sourcing.resume_source" | "sourcing.trigger_scan" | "admins.manage" | "audit.read_all";
+        AdminPermission: "admin.me.read" | "audit.read_own" | "stats.read" | "health.read" | "users.read" | "companies.read" | "runs.read" | "sourcing.read" | "intel.read" | "users.force_logout" | "users.disable" | "users.enable" | "users.export" | "users.delete" | "runs.retry" | "runs.cancel" | "companies.rerun_research" | "sourcing.pause_source" | "sourcing.resume_source" | "sourcing.trigger_scan" | "admins.manage" | "audit.read_all";
         /** AdminPersonItem */
         AdminPersonItem: {
             /**
@@ -2354,17 +2569,43 @@ export interface components {
         };
         /** AdminProfileOut */
         AdminProfileOut: {
-            first_name?: components["schemas"]["MaskedValue"] | null;
-            last_name?: components["schemas"]["MaskedValue"] | null;
-            email?: components["schemas"]["MaskedValue"] | null;
-            phone?: components["schemas"]["MaskedValue"] | null;
-            location?: components["schemas"]["MaskedValue"] | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Location */
+            location?: string | null;
             /** Target Roles */
             target_roles: string[];
             /** Work Preference */
             work_preference: string[];
             /** Has Resume */
             has_resume: boolean;
+            /** Resume */
+            resume?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** AdminProviderUsage */
+        AdminProviderUsage: {
+            /** Provider */
+            provider: string;
+            /** Operation */
+            operation: string;
+            /** Requests */
+            requests?: number | null;
+            /** Retries */
+            retries?: number | null;
+            /** Cache Hits */
+            cache_hits?: number | null;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Output Tokens */
+            output_tokens?: number | null;
         };
         /** AdminQueueStatus */
         AdminQueueStatus: {
@@ -2389,6 +2630,70 @@ export interface components {
          * @enum {string}
          */
         AdminReason: "support_request" | "bug_investigation" | "abuse_or_fraud" | "data_request" | "operations" | "security_incident";
+        /** AdminResearchDiagnostics */
+        AdminResearchDiagnostics: {
+            /** Domain */
+            domain?: string | null;
+            /** Research Backend */
+            research_backend?: string | null;
+            /** Researched At */
+            researched_at?: string | null;
+            /** Research Reused */
+            research_reused?: boolean | null;
+            /** Sourcing Run Id */
+            sourcing_run_id?: string | null;
+            /**
+             * Errors
+             * @default []
+             */
+            errors: components["schemas"]["AdminServiceError"][];
+            /**
+             * Partial Failures
+             * @default []
+             */
+            partial_failures: string[];
+            /**
+             * Not Collected
+             * @default {}
+             */
+            not_collected: {
+                [key: string]: string;
+            };
+            /**
+             * Coverage
+             * @default []
+             */
+            coverage: components["schemas"]["AdminCoverageItem"][];
+            /**
+             * Stage Timings
+             * @default []
+             */
+            stage_timings: components["schemas"]["AdminStageTiming"][];
+            /**
+             * Provider Usage
+             * @default []
+             */
+            provider_usage: components["schemas"]["AdminProviderUsage"][];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["AdminResearchSource"][];
+            sourcing_run?: components["schemas"]["AdminSourcingRun"] | null;
+            /** Sourcing Run Unavailable */
+            sourcing_run_unavailable?: string | null;
+        };
+        /** AdminResearchSource */
+        AdminResearchSource: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Page Type */
+            page_type?: string | null;
+            /** Acquired Via */
+            acquired_via?: string | null;
+        };
         /** AdminRunActionIn */
         AdminRunActionIn: {
             reason: components["schemas"]["AdminReason"];
@@ -2465,6 +2770,7 @@ export interface components {
             elapsed_ms?: number | null;
             /** From Cache */
             from_cache?: boolean | null;
+            research?: components["schemas"]["AdminResearchDiagnostics"] | null;
         };
         /** AdminRunItem */
         AdminRunItem: {
@@ -2517,6 +2823,28 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminRunItem"][];
         };
+        /** AdminServiceError */
+        AdminServiceError: {
+            /** Category */
+            category: string;
+            /** Service */
+            service: string;
+            /** Component */
+            component: string;
+            /** Message */
+            message: string;
+            /** Error Type */
+            error_type?: string | null;
+            /** Explanation */
+            explanation?: string | null;
+            /** Fix */
+            fix?: string | null;
+            /**
+             * Fix Settings
+             * @default []
+             */
+            fix_settings: string[];
+        };
         /** AdminSourceActionIn */
         AdminSourceActionIn: {
             reason: components["schemas"]["AdminReason"];
@@ -2524,6 +2852,42 @@ export interface components {
             note?: string | null;
             /** Confirm */
             confirm?: string | null;
+        };
+        /** AdminSourcingRun */
+        AdminSourcingRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Domain */
+            domain: string;
+            /** Caller Service */
+            caller_service: string;
+            /** Status */
+            status: string;
+            /** Attempt */
+            attempt: number;
+            /** Error Code */
+            error_code?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["AdminSourcingStage"][];
         };
         /** AdminSourcingSource */
         AdminSourcingSource: {
@@ -2546,6 +2910,8 @@ export interface components {
             last_fetch_outcome: string | null;
             /** Consecutive Failures */
             consecutive_failures: number;
+            /** Paused At */
+            paused_at?: string | null;
         };
         /** AdminSourcingSourcePage */
         AdminSourcingSourcePage: {
@@ -2557,6 +2923,41 @@ export interface components {
             };
             /** Next Cursor */
             next_cursor?: string | null;
+        };
+        /** AdminSourcingStage */
+        AdminSourcingStage: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "failed" | "running" | "pending" | "not_reached" | "skipped";
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /**
+             * Stats
+             * @default {}
+             */
+            stats: {
+                [key: string]: number | boolean | string | null;
+            };
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
         };
         /** AdminSourcingStats */
         AdminSourcingStats: {
@@ -2593,6 +2994,16 @@ export interface components {
              * @default 0
              */
             cache_hit_rate: number;
+            olostep: components["schemas"]["AdminOlostepAnalytics"];
+        };
+        /** AdminStageTiming */
+        AdminStageTiming: {
+            /** Stage */
+            stage: string;
+            /** Service */
+            service: string;
+            /** Duration Ms */
+            duration_ms: number;
         };
         /** AdminStatsFunnel */
         AdminStatsFunnel: {
@@ -2730,7 +3141,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            email: components["schemas"]["MaskedValue"];
+            /** Email */
+            email: string;
             /**
              * Created At
              * Format: date-time
@@ -2761,7 +3173,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            email: components["schemas"]["MaskedValue"];
+            /** Email */
+            email: string;
             /**
              * Status
              * @enum {string}
@@ -3326,11 +3739,6 @@ export interface components {
         LogoutRequest: {
             /** Refresh Token */
             refresh_token: string;
-        };
-        /** MaskedValue */
-        MaskedValue: {
-            /** Masked */
-            masked: string;
         };
         /** MatchRunResult */
         MatchRunResult: {
@@ -4015,28 +4423,6 @@ export interface components {
             certificates?: components["schemas"]["CertificateEntry"][];
             /** Languages */
             languages?: components["schemas"]["LanguageEntry"][];
-        };
-        /** RevealUserFieldIn */
-        RevealUserFieldIn: {
-            /**
-             * Field
-             * @enum {string}
-             */
-            field: "email" | "phone" | "resume" | "outreach_body";
-            /** Item Id */
-            item_id?: string | null;
-            reason: components["schemas"]["AdminReason"];
-            /** Note */
-            note?: string | null;
-        };
-        /** RevealUserFieldOut */
-        RevealUserFieldOut: {
-            /** Field */
-            field: string;
-            /** Value */
-            value: string | {
-                [key: string]: unknown;
-            } | null;
         };
         /**
          * RolePosting
@@ -5909,7 +6295,6 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
-                usage_cursor?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -6472,8 +6857,8 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
-                limit?: number;
                 usage_cursor?: string | null;
+                limit?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -6541,79 +6926,7 @@ export interface operations {
             };
         };
     };
-    reveal_admin_users__user_id__reveal_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevealUserFieldIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RevealUserFieldOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     force_logout_admin_users__user_id__force_logout_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminUserActionIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mark_verified_admin_users__user_id__mark_verified_post: {
         parameters: {
             query?: never;
             header?: {
@@ -6792,49 +7105,12 @@ export interface operations {
             };
         };
     };
-    rebuild_feed_admin_users__user_id__rebuild_feed_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminUserActionIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_runs_admin_runs_get: {
         parameters: {
             query?: {
                 kind?: string | null;
                 status?: string | null;
-                user_id?: string | null;
+                user_email?: string | null;
                 from?: string | null;
                 to?: string | null;
                 cursor?: string | null;
@@ -7015,6 +7291,7 @@ export interface operations {
                 admin_user_id?: string | null;
                 action?: string | null;
                 target_user_id?: string | null;
+                email?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -7578,9 +7855,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminFeed"];
                 };
             };
             /** @description Validation Error */
@@ -7627,11 +7902,9 @@ export interface operations {
             };
         };
     };
-    export_status_or_download_admin_exports__job_id__get: {
+    export_status_admin_exports__job_id__get: {
         parameters: {
-            query?: {
-                token?: string | null;
-            };
+            query?: never;
             header?: {
                 authorization?: string | null;
             };
@@ -7649,6 +7922,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminJobStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_export_admin_exports__job_id__download_post: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -7697,7 +8005,10 @@ export interface operations {
     };
     list_admins_admin_admins_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -7712,7 +8023,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminItem"][];
+                    "application/json": components["schemas"]["AdminListPage"];
                 };
             };
             /** @description Validation Error */

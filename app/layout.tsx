@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Mono, DM_Sans } from "next/font/google";
+import { headers } from "next/headers";
 
 import { ThemeSync } from "@/components/composed/ThemeSync";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme-init-script";
@@ -21,11 +22,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Middleware puts the per-request policy on the request. Reading it here gives
+// the theme script its nonce, and keeps every page dynamic: a static page has
+// no nonce, so the policy would block all of its scripts.
+async function cspNonce() {
+  const policy = (await headers()).get("content-security-policy");
+  return policy?.match(/'nonce-([^']+)'/)?.[1];
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = await cspNonce();
   return (
     <html lang="en" className={`${dmSans.variable} ${dmMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
       </head>
       <body className="min-h-screen bg-paper text-ink antialiased">
         <ThemeSync />

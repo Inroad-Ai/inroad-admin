@@ -13,3 +13,6 @@ rules in `../inroad-docs/CLAUDE.md` and the Phase 0 security plan.
   `components/ui` primitives rather than creating a second design system.
 - Do not add a dependency, build-script allow-list entry, or security-header
   exception without CODEOWNERS review.
+- Follow `docs/admin-ui.md` for page anatomy, tables, charts and states. New
+  statuses go in `components/ui/StatusBadge.tsx`; new time charts use
+  `components/ui/charts/TimeChart.tsx`.

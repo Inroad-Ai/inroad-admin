@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { createAdminClient } from "@/lib/api/client";
 import { getAdminSessionToken } from "@/lib/auth/session";
-import { env } from "@/lib/env";
 
 const reason = z.enum([
   "support_request",
@@ -17,25 +17,23 @@ const reason = z.enum([
 
 export type OperationState = { ok: boolean; code: string; message: string };
 
-async function post(path: string, body: unknown): Promise<OperationState> {
+type ApiResult = { error?: unknown };
+
+function toState(result: ApiResult): OperationState {
+  if (!result.error) return { ok: true, code: "completed", message: "Operation completed." };
+  const body = result.error as { error?: { code?: string; message?: string } };
+  return {
+    ok: false,
+    code: body.error?.code || "operation_failed",
+    message: body.error?.message || "The operation could not be completed.",
+  };
+}
+
+async function run(call: (token: string) => Promise<ApiResult>): Promise<OperationState> {
   const token = await getAdminSessionToken();
   if (!token) return { ok: false, code: "session_expired", message: "Your session has expired." };
   try {
-    const response = await fetch(`${env.INROAD_ADMIN_API_URL}${path}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
-    if (response.ok) return { ok: true, code: "completed", message: "Operation completed." };
-    const payload = (await response.json().catch(() => null)) as {
-      error?: { code?: string; message?: string };
-    } | null;
-    return {
-      ok: false,
-      code: payload?.error?.code || "operation_failed",
-      message: payload?.error?.message || "The operation could not be completed.",
-    };
+    return toState(await call(token));
   } catch {
     return { ok: false, code: "network_error", message: "The admin service is unavailable." };
   }
@@ -57,12 +55,12 @@ export async function rerunResearchAction(
       note: formData.get("note") || undefined,
     });
   if (!parsed.success) return { ok: false, code: "invalid_request", message: "Choose a reason." };
-  const result = await post(
-    `/admin/companies/${encodeURIComponent(parsed.data.domain)}/rerun-research`,
-    {
-      reason: parsed.data.reason,
-      note: parsed.data.note,
-    },
+  const { domain, ...body } = parsed.data;
+  const result = await run((token) =>
+    createAdminClient(token).POST("/admin/companies/{domain}/rerun-research", {
+      params: { path: { domain } },
+      body,
+    }),
   );
   if (result.ok) {
     revalidatePath(`/companies/${parsed.data.domain}`);
@@ -71,6 +69,12 @@ export async function rerunResearchAction(
   }
   return result;
 }
+
+const SOURCE_DONE = {
+  pause: "Source paused.",
+  resume: "Source resumed.",
+  scan: "Scan queued.",
+} as const;
 
 export async function sourceOperationAction(
   _previous: OperationState,
@@ -98,21 +102,23 @@ export async function sourceOperationAction(
       message: "Reason and source-key confirmation are required.",
     };
   }
-  const result = await post(
-    `/admin/sourcing/sources/${parsed.data.sourceId}/${parsed.data.action}`,
-    {
-      reason: parsed.data.reason,
-      note: parsed.data.note,
-      confirm: parsed.data.confirm,
-    },
-  );
+  const { sourceId, action, ...body } = parsed.data;
+  const params = { path: { source_id: sourceId } };
+  const result = await run((token) => {
+    const client = createAdminClient(token);
+    if (action === "pause")
+      return client.POST("/admin/sourcing/sources/{source_id}/pause", { params, body });
+    if (action === "resume")
+      return client.POST("/admin/sourcing/sources/{source_id}/resume", { params, body });
+    return client.POST("/admin/sourcing/sources/{source_id}/scan", { params, body });
+  });
   if (result.ok) {
     revalidatePath("/sourcing");
     revalidatePath("/audit");
     return {
       ...result,
       code: `source_${parsed.data.action}`,
-      message: `Source ${parsed.data.action} completed.`,
+      message: SOURCE_DONE[parsed.data.action],
     };
   }
   return result;

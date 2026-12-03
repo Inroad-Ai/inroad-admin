@@ -1,137 +1,115 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AccessDenied, EmptyReadState } from "@/components/composed/ReadState";
-import { Card } from "@/components/ui/Card";
-import { StatTile } from "@/components/ui/StatTile";
-import { TimeSeriesChart } from "@/components/ui/TimeSeriesChart";
+import { parseRange, RangeTabs } from "@/components/composed/RangeTabs";
+import { AccessDenied } from "@/components/composed/ReadState";
+import {
+  DocumentUsagePanel,
+  findPurpose,
+  PurposeTable,
+} from "@/components/composed/usage/DocumentUsage";
+import { ModelTable } from "@/components/composed/usage/ModelTable";
+import { OlostepCounters, WorkloadBudget } from "@/components/composed/usage/OlostepPanels";
+import {
+  OlostepReliabilityChart,
+  OlostepRequestChart,
+  TokenChart,
+} from "@/components/composed/usage/UsageCharts";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatStrip } from "@/components/ui/Stat";
 import { AdminApiError } from "@/lib/api/admin";
 import { getLLMUsage } from "@/lib/api/llm";
+import { optional } from "@/lib/api/optional";
+import { getSourcingStats } from "@/lib/api/sourcing";
 import { getAdminSessionToken } from "@/lib/auth/session";
-import type { AdminStatsRange } from "@/lib/types/stats";
-
-const RANGES: AdminStatsRange[] = ["7d", "30d", "90d"];
-
-function range(value: string | undefined): AdminStatsRange {
-  return value && RANGES.includes(value as AdminStatsRange) ? (value as AdminStatsRange) : "30d";
-}
-
-function dateLabel(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(value));
-}
+import { formatCompact, formatElapsed, formatNumber, formatRatio } from "@/lib/format";
 
 export default async function LLMUsagePage({
   searchParams,
 }: {
   searchParams: Promise<{ range?: string }>;
 }) {
-  const selectedRange = range((await searchParams).range);
+  const range = parseRange((await searchParams).range);
   const token = await getAdminSessionToken();
-  if (!token) return null;
+  if (!token) redirect("/login");
   try {
-    const usage = await getLLMUsage(token, selectedRange);
-    const points = usage.daily.map((point) => ({
-      bucket: point.bucket_start,
-      label: dateLabel(point.bucket_start),
-      value: point.input_tokens + point.output_tokens,
-    }));
+    const [usage, sourcing] = await Promise.all([
+      getLLMUsage(token, range),
+      optional(getSourcingStats(token, range)),
+    ]);
+    const { totals } = usage;
+    const olostep = sourcing?.olostep;
     return (
-      <section aria-labelledby="llm-heading">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-sm uppercase tracking-utility text-signal-amber">
-              LLM usage
-            </p>
-            <h1 id="llm-heading" className="mt-2 text-3xl font-semibold tracking-heading">
-              Token and provider activity
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              Safe accounting metadata only. Prompts, responses, and keys are never retained here.
-            </p>
-          </div>
-          <nav
-            aria-label="LLM usage range"
-            className="inline-flex rounded-full bg-surface-raised p-1"
-          >
-            {RANGES.map((option) => (
-              <Link
-                key={option}
-                href={`/llm?range=${option}`}
-                aria-current={selectedRange === option ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 font-mono text-xs uppercase tracking-utility transition ${
-                  selectedRange === option
-                    ? "bg-signal-amber text-on-amber shadow-amber"
-                    : "text-ink-muted hover:bg-surface hover:text-ink"
-                }`}
-              >
-                {option}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="mt-7 grid gap-4 sm:grid-cols-3">
-          <StatTile label="Attempts" value={usage.totals.events} deltaPercent={null} />
-          <StatTile label="Input tokens" value={usage.totals.input_tokens} deltaPercent={null} />
-          <StatTile label="Output tokens" value={usage.totals.output_tokens} deltaPercent={null} />
-        </div>
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
-          <TimeSeriesChart
-            eyebrow="UTC daily"
-            title="Token volume"
-            seriesLabel="Input and output tokens"
-            color="rgb(var(--color-signal-amber))"
-            points={points}
+      <>
+        <PageHeader
+          title="AI usage"
+          description="Model tokens and Olostep calls. Prompts, responses and keys are not stored, so only counts are shown."
+          actions={<RangeTabs pathname="/llm" range={range} />}
+        />
+        <div className="grid gap-5">
+          <StatStrip
+            label="AI usage summary"
+            items={[
+              {
+                label: "Model requests",
+                value: formatNumber(totals.events),
+                hint: totals.events
+                  ? `${typeof totals.succeeded === "number" ? `${formatRatio(totals.succeeded / totals.events)} succeeded · ` : ""}${formatElapsed(totals.latency_ms / totals.events)} average`
+                  : "No requests",
+              },
+              {
+                label: "Tokens",
+                value: formatCompact(totals.input_tokens + totals.output_tokens),
+                hint: `${formatCompact(totals.input_tokens)} in · ${formatCompact(totals.output_tokens)} out`,
+              },
+              {
+                label: "Olostep requests",
+                value: olostep ? formatNumber(olostep.totals.requests) : "Unavailable",
+                hint: olostep
+                  ? `${formatNumber(olostep.totals.runs)} runs`
+                  : "Sourcing is not connected",
+              },
+              {
+                label: "Olostep cache hit rate",
+                value: olostep ? formatRatio(olostep.totals.cache_hit_rate) : "Unavailable",
+                hint: olostep
+                  ? `${formatNumber(olostep.totals.cache_hits)} calls avoided`
+                  : "Sourcing is not connected",
+              },
+            ]}
           />
-          <Card
-            as="section"
-            padding="md"
-            className="border border-line"
-            aria-labelledby="providers-heading"
-          >
-            <p className="font-mono text-xs uppercase tracking-utility text-signal-amber">
-              Provider mix
-            </p>
-            <h2 id="providers-heading" className="mt-1 text-lg font-semibold">
-              Usage by model
-            </h2>
-            {usage.by_provider.length === 0 ? (
-              <EmptyReadState resource="LLM usage" />
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase tracking-utility text-ink-faint">
-                    <tr>
-                      <th className="pb-2 pr-3">Provider</th>
-                      <th className="pb-2 pr-3">Model</th>
-                      <th className="pb-2 pr-3">Key source</th>
-                      <th className="pb-2 text-right">Tokens</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {usage.by_provider.map((row) => (
-                      <tr
-                        key={`${row.provider}:${row.model}:${row.key_source}`}
-                        className="border-t border-line"
-                      >
-                        <td className="py-3 pr-3 font-medium">{row.provider}</td>
-                        <td className="py-3 pr-3 text-ink-muted">{row.model}</td>
-                        <td className="py-3 pr-3 text-ink-muted">{row.key_source}</td>
-                        <td className="py-3 text-right">
-                          {(row.input_tokens + row.output_tokens).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <section aria-labelledby="documents-heading" className="grid gap-3">
+            <div>
+              <Eyebrow>Document reading</Eyebrow>
+              <h2
+                id="documents-heading"
+                className="mt-1 text-lg font-sans-semibold tracking-heading text-ink"
+              >
+                Tokens spent reading what users upload
+              </h2>
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              <DocumentUsagePanel usage={findPurpose(usage, "resume_parse")} />
+              <DocumentUsagePanel usage={findPurpose(usage, "career_arc_parse")} />
+            </div>
+          </section>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <TokenChart llm={usage} />
+            <OlostepRequestChart sourcing={sourcing} />
+          </div>
+          <PurposeTable rows={usage.by_purpose ?? []} />
+          <ModelTable rows={usage.by_provider} />
+          {sourcing && olostep ? (
+            <>
+              <div className="grid gap-5 xl:grid-cols-2">
+                <OlostepReliabilityChart sourcing={sourcing} />
+                <WorkloadBudget workloads={olostep.by_workload} />
               </div>
-            )}
-          </Card>
+              <OlostepCounters totals={olostep.totals} />
+            </>
+          ) : null}
         </div>
-      </section>
+      </>
     );
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 401) redirect("/login");

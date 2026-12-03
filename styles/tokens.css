@@ -58,6 +58,12 @@
   --color-warning: 214 170 82;
   --color-warning-subtle: 52 42 22;
 
+  /* blue and violet — category tags only (recruiter, founder) */
+  --color-blue: 122 162 224;
+  --color-blue-subtle: 30 40 58;
+  --color-violet: 176 150 235;
+  --color-violet-subtle: 42 36 64;
+
   /* text and glyphs sitting on an amber fill. Fixed in both themes: ink flips
      light at night and would leave light-on-amber. */
   --color-on-amber: 43 33 29;
@@ -155,6 +161,9 @@
      heads. chapter / chapter-xl: the pinned story's titles. hero: landing hero. */
   --text-title-size: clamp(2.5rem, 4.4vw, 4.125rem);
   --text-title-line-height: 0.98;
+  /* Dashboard page titles: a label for where you are, not a poster. */
+  --text-page-title-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-page-title-line-height: 1.1;
 
   --text-section-size: clamp(2.375rem, 5vw, 4.5rem);
   --text-section-line-height: 0.98;
@@ -193,6 +202,9 @@
   --size-bleed: 160vw; /* glows wider than the viewport so their edges never show */
   --size-bubble: 88%; /* console message bubbles */
   --size-drawer: 85vw;
+  --size-panel: 44rem; /* right-hand editing panel */
+  /* Dashboard content width: fills a laptop, stays readable on a wide monitor. */
+  --size-page: 100rem;
   --size-popover: calc(100vw - 1.5rem);
 
   --grid-main-aside: minmax(0, 1fr) 17rem;
@@ -282,6 +294,11 @@
 
   --color-warning: 126 87 16;
   --color-warning-subtle: 244 234 214;
+
+  --color-blue: 40 82 150;
+  --color-blue-subtle: 229 236 247;
+  --color-violet: 92 66 168;
+  --color-violet-subtle: 237 232 247;
 
   --color-scrim: 106 96 91;
 

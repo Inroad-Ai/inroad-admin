@@ -1,13 +1,26 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-import { ActionDialog } from "@/components/composed/ActionDialog";
+import {
+  ActionDialog,
+  ActionResult,
+  NoteField,
+  ReasonField,
+} from "@/components/composed/ActionDialog";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import {
+  BanIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  DownloadIcon,
+  SignOutIcon,
+  TrashIcon,
+} from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { Textarea } from "@/components/ui/Textarea";
+import { Menu, type MenuItem } from "@/components/ui/Menu";
 import {
   deleteUserAction,
   exportUserAction,
@@ -32,26 +45,12 @@ const REASONS = [
 function Fields({ destructive = false }: { destructive?: boolean }) {
   return (
     <>
-      <label className="grid gap-2 text-sm">
-        <span>Reason</span>
-        <Select name="reason" required defaultValue="data_request">
-          {REASONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label className="grid gap-2 text-sm">
-        <span>Optional note</span>
-        <Textarea name="note" maxLength={500} />
-      </label>
+      <ReasonField reasons={REASONS} defaultValue="data_request" />
+      <NoteField />
       {destructive ? (
-        <label className="grid gap-2 text-sm">
-          <span>Type the user&apos;s complete email to confirm</span>
-          <Input name="confirm" type="email" required autoComplete="off" />
-          <span className="text-xs text-ink-muted">Reveal the email first if it is masked.</span>
-        </label>
+        <Field label="Type the user's complete email to confirm">
+          <Input dense name="confirm" type="email" required autoComplete="off" />
+        </Field>
       ) : null}
     </>
   );
@@ -60,16 +59,20 @@ function Fields({ destructive = false }: { destructive?: boolean }) {
 function Status({ state }: { state: JobActionState }) {
   if (!state.message) return null;
   return (
-    <div className="rounded-nest bg-surface-raised p-3 text-sm" role="status">
-      <p>{state.message}</p>
+    <div className="grid gap-2">
+      <ActionResult ok={state.ok} message={state.message} />
       {state.downloadUrl ? (
-        <Button className="mt-3" size="sm" href={state.downloadUrl}>
-          Download once
-        </Button>
+        <form action={state.downloadUrl} method="post">
+          <Button size="sm" type="submit" icon={<DownloadIcon />}>
+            Download once
+          </Button>
+        </form>
       ) : null}
     </div>
   );
 }
+
+type ActionKind = "export" | "delete" | "disable" | "enable" | "force-logout";
 
 export function UserLifecycleActions({
   userId,
@@ -78,8 +81,6 @@ export function UserLifecycleActions({
   canDisable,
   canEnable,
   canForceLogout,
-  canMarkVerified,
-  canRebuildFeed,
   disabled,
 }: {
   userId: string;
@@ -88,21 +89,10 @@ export function UserLifecycleActions({
   canDisable: boolean;
   canEnable: boolean;
   canForceLogout: boolean;
-  canMarkVerified: boolean;
-  canRebuildFeed: boolean;
   disabled: boolean;
 }) {
   const router = useRouter();
-  const [dialog, setDialog] = useState<
-    | "export"
-    | "delete"
-    | "disable"
-    | "enable"
-    | "force-logout"
-    | "mark-verified"
-    | "rebuild-feed"
-    | null
-  >(null);
+  const [dialog, setDialog] = useState<ActionKind | null>(null);
   const [exportState, exportAction, exportPending] = useActionState(exportUserAction, INITIAL);
   const [deleteState, deleteAction, deletePending] = useActionState(deleteUserAction, INITIAL);
   const [statusState, statusAction, statusPending] = useActionState(setUserDisabledAction, INITIAL);
@@ -115,6 +105,9 @@ export function UserLifecycleActions({
 
   useEffect(() => {
     if (!exportState.jobId) return;
+    // Progress moves to the corner panel: its download is a form of its own,
+    // which must not sit inside the dialog's form.
+    setDialog(null);
     setExportStatus(exportState);
     if (!["pending", "running"].includes(exportState.status || "")) return;
     const timer = window.setInterval(async () => {
@@ -127,6 +120,7 @@ export function UserLifecycleActions({
 
   useEffect(() => {
     if (!deleteState.jobId) return;
+    setDialog(null);
     setDeleteStatus(deleteState);
     if (!["pending", "running"].includes(deleteState.status || "")) return;
     const timer = window.setInterval(async () => {
@@ -151,92 +145,73 @@ export function UserLifecycleActions({
     }
   }, [operationState, router]);
 
-  if (
-    !canExport &&
-    !canDelete &&
-    !canDisable &&
-    !canEnable &&
-    !canForceLogout &&
-    !canMarkVerified &&
-    !canRebuildFeed
-  )
-    return null;
+  const allowed: [boolean, ActionKind, ReactNode, string][] = [
+    [canExport, "export", <DownloadIcon key="icon" />, "Export PDF report"],
+    [canForceLogout, "force-logout", <SignOutIcon key="icon" />, "Force sign out"],
+    [canDisable && !disabled, "disable", <BanIcon key="icon" />, "Disable account"],
+    [canEnable && disabled, "enable", <CheckIcon key="icon" />, "Enable account"],
+    [canDelete, "delete", <TrashIcon key="icon" />, "Delete account"],
+  ];
+  const items: MenuItem[] = allowed
+    .filter(([permitted]) => permitted)
+    .map(([, kind, icon, label]) => ({
+      key: kind,
+      label: (
+        <span className={`flex items-center gap-2.5 ${kind === "delete" ? "text-error" : ""}`}>
+          {icon}
+          {label}
+        </span>
+      ),
+      onSelect: () => setDialog(kind),
+    }));
+  if (!items.length) return null;
+
+  const exportShown = exportStatus.message ? exportStatus : exportState;
+  const deleteShown = deleteStatus.message ? deleteStatus : deleteState;
+  const results = [exportShown, deleteShown, statusState, operationState].filter(
+    (state) => state.message,
+  );
   return (
-    <div className="mt-5 flex flex-wrap items-start gap-3">
-      {canExport ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("export")}>
-          Export data
-        </Button>
+    <>
+      <Menu
+        label="Manage user"
+        size="md"
+        trigger={
+          <>
+            Manage user <ChevronDownIcon open={false} />
+          </>
+        }
+        items={items}
+      />
+      {dialog === null && results.length ? (
+        <div className="fixed bottom-5 right-5 z-40 grid w-80 max-w-popover gap-2 rounded-card bg-surface p-3 shadow-pop">
+          {results.map((state) => (
+            <Status key={state.message} state={state} />
+          ))}
+        </div>
       ) : null}
-      {canDelete ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("delete")}>
-          Delete user
-        </Button>
-      ) : null}
-      {!disabled && canDisable ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("disable")}>
-          Disable user
-        </Button>
-      ) : null}
-      {disabled && canEnable ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("enable")}>
-          Enable user
-        </Button>
-      ) : null}
-      {canForceLogout ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("force-logout")}>
-          Force logout
-        </Button>
-      ) : null}
-      {canMarkVerified ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("mark-verified")}>
-          Mark verified
-        </Button>
-      ) : null}
-      {canRebuildFeed ? (
-        <Button size="sm" variant="quiet" onClick={() => setDialog("rebuild-feed")}>
-          Rebuild feed
-        </Button>
-      ) : null}
-      <div className="basis-full">
-        <Status state={exportStatus.message ? exportStatus : exportState} />
-        <Status state={deleteStatus.message ? deleteStatus : deleteState} />
-        <Status state={statusState} />
-        <Status state={operationState} />
-      </div>
       <ActionDialog
         open={dialog === "export"}
         onClose={() => setDialog(null)}
-        title="Export user data"
+        title="Generate full customer report"
         action={exportAction}
-        submitLabel="Queue export"
+        submitLabel="Generate PDF report"
         pending={exportPending}
       >
         <input type="hidden" name="userId" value={userId} />
         <p className="text-sm text-ink-muted">
-          The JSON file expires after one hour and can be downloaded once.
+          The report includes the complete safe customer record. It expires after one hour and can
+          be downloaded once.
         </p>
         <Fields />
-        <Status state={exportStatus.message ? exportStatus : exportState} />
+        <Status state={exportShown} />
       </ActionDialog>
       <ActionDialog
-        open={dialog === "force-logout" || dialog === "mark-verified" || dialog === "rebuild-feed"}
+        open={dialog === "force-logout"}
         onClose={() => setDialog(null)}
-        title={
-          dialog === "force-logout"
-            ? "Force user logout"
-            : dialog === "mark-verified"
-              ? "Mark user verified"
-              : "Rebuild intelligence feed"
-        }
+        title="Force user logout"
         action={operationAction}
-        submitLabel={
-          dialog === "force-logout"
-            ? "Revoke sessions"
-            : dialog === "mark-verified"
-              ? "Mark verified"
-              : "Rebuild feed"
-        }
+        submitLabel="Revoke sessions"
         pending={operationPending}
       >
         <input type="hidden" name="userId" value={userId} />
@@ -251,6 +226,7 @@ export function UserLifecycleActions({
         action={statusAction}
         submitLabel={dialog === "disable" ? "Disable and revoke sessions" : "Enable user"}
         pending={statusPending}
+        danger={dialog === "disable"}
       >
         <input type="hidden" name="userId" value={userId} />
         <input type="hidden" name="action" value={dialog === "disable" ? "disable" : "enable"} />
@@ -264,14 +240,15 @@ export function UserLifecycleActions({
         action={deleteAction}
         submitLabel="Queue deletion"
         pending={deletePending}
+        danger
       >
         <input type="hidden" name="userId" value={userId} />
         <p className="text-sm text-ink-muted">
           Intelligence data is removed first. If that fails, the API account is retained.
         </p>
         <Fields destructive />
-        <Status state={deleteStatus.message ? deleteStatus : deleteState} />
+        <Status state={deleteShown} />
       </ActionDialog>
-    </div>
+    </>
   );
 }

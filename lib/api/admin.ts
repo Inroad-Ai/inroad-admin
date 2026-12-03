@@ -14,6 +14,10 @@ export class AdminApiError extends Error {
   }
 }
 
+export function throwApiError(status: number): never {
+  throw new AdminApiError(status, "The admin service could not complete this request.");
+}
+
 export async function getAdminMe(token: string): Promise<AdminMe> {
   const { data, error, response } = await createAdminClient(token).GET("/admin/me", {
     cache: "no-store",

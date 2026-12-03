@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { createAdminClient } from "@/lib/api/client";
-import { getDeletionStatus, getExportStatus } from "@/lib/api/phase5";
+import { getDeletionStatus, getExportStatus } from "@/lib/api/jobs";
 import { getAdminSessionToken } from "@/lib/auth/session";
 
 const reasons = z.enum([
@@ -69,7 +69,7 @@ export async function exportUserAction(
     return {
       ok: true,
       code: "export_queued",
-      message: "Export queued. This dialog will update when the download is ready.",
+      message: "Export queued. This message updates when the download is ready.",
       jobId: data.job_id,
       status: data.status,
     };

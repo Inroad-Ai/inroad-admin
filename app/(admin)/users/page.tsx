@@ -1,83 +1,153 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AccessDenied, EmptyReadState } from "@/components/composed/ReadState";
 import { CursorPager } from "@/components/composed/CursorPager";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { FilterBar } from "@/components/composed/FilterBar";
+import { AccessDenied, EmptyReadState, InvalidFilter } from "@/components/composed/ReadState";
+import { Avatar } from "@/components/ui/Avatar";
+import { Field } from "@/components/ui/Field";
+import { SearchIcon } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { RowLink, Table, Td, Th, Tr } from "@/components/ui/Table";
 import { Timestamp } from "@/components/ui/Timestamp";
 import { AdminApiError } from "@/lib/api/admin";
-import { getUsers } from "@/lib/api/phase1";
+import { getUsers } from "@/lib/api/users";
 import { getAdminSessionToken } from "@/lib/auth/session";
+import { shortId } from "@/lib/format";
+import { hrefWith } from "@/lib/hrefs";
 
-export default async function UsersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    cursor?: string;
-    q?: string;
-    status?: "active" | "unverified" | "disabled";
-    created_from?: string;
-    created_to?: string;
-  }>;
-}) {
+type UserStatus = "active" | "unverified" | "disabled";
+type UserSearch = {
+  cursor?: string;
+  q?: string;
+  status?: UserStatus;
+  created_from?: string;
+  created_to?: string;
+};
+
+const STATUSES: [value: UserStatus | undefined, label: string][] = [
+  [undefined, "All"],
+  ["active", "Active"],
+  ["unverified", "Unverified"],
+  ["disabled", "Disabled"],
+];
+
+export default async function UsersPage({ searchParams }: { searchParams: Promise<UserSearch> }) {
   const search = await searchParams;
   const token = await getAdminSessionToken();
-  if (!token) return null;
+  if (!token) redirect("/login");
   try {
     const page = await getUsers(token, search);
+    const filtered = Boolean(
+      search.q?.trim() || search.status || search.created_from || search.created_to,
+    );
     return (
-      <section>
-        <p className="font-mono text-sm uppercase tracking-utility text-signal-amber">Users</p>
-        <h1 className="mt-2 text-3xl font-semibold">User accounts</h1>
-        <form className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_11rem_11rem_auto]">
-          <Input name="q" defaultValue={search.q} placeholder="Email begins with…" />
-          <Select name="status" defaultValue={search.status || ""}>
-            <option value="">All account states</option>
-            <option value="active">Active</option>
-            <option value="unverified">Unverified</option>
-            <option value="disabled">Disabled</option>
-          </Select>
-          <Input
-            name="created_from"
-            type="date"
-            defaultValue={search.created_from}
-            aria-label="Created after"
+      <>
+        <PageHeader
+          title="Users"
+          description="Find an account and open its support record. Every record you open is written to the audit log."
+        />
+        <Panel
+          flush
+          title="Accounts"
+          description="Newest first."
+          meta={
+            <SegmentedLinks
+              label="Account status"
+              items={STATUSES.map(([value, label]) => ({
+                href: hrefWith("/users", search, { status: value }),
+                label,
+                active: (search.status || undefined) === value,
+              }))}
+            />
+          }
+        >
+          <FilterBar
+            pathname="/users"
+            search={search}
+            keep={["status"]}
+            labels={{ q: "Email", created_from: "From", created_to: "To" }}
+          >
+            <Field label="Email starts with" className="min-w-56 flex-1">
+              <Input
+                dense
+                name="q"
+                icon={<SearchIcon />}
+                defaultValue={search.q}
+                placeholder="name@company.com"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Joined from (UTC)" className="w-44">
+              <Input dense name="created_from" type="date" defaultValue={search.created_from} />
+            </Field>
+            <Field label="Joined to (UTC)" className="w-44">
+              <Input dense name="created_to" type="date" defaultValue={search.created_to} />
+            </Field>
+          </FilterBar>
+          {page.items.length === 0 ? (
+            <EmptyReadState
+              resource="users"
+              title={filtered ? "No users match these filters" : "No user accounts yet"}
+              description={
+                filtered
+                  ? "Try a shorter email prefix, another status, or a wider date range."
+                  : "Accounts appear here as soon as people sign up."
+              }
+              resetHref={filtered ? "/users" : undefined}
+            />
+          ) : (
+            <Table
+              caption="User accounts"
+              minWidth="min-w-[36rem]"
+              head={
+                <>
+                  <Th>Account</Th>
+                  <Th>Status</Th>
+                  <Th>User id</Th>
+                  <Th align="right">Joined</Th>
+                </>
+              }
+            >
+              {page.items.map((user) => (
+                <Tr key={user.id} interactive>
+                  <Td>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Avatar name={user.email} size="sm" />
+                      <RowLink href={`/users/${user.id}`}>{user.email}</RowLink>
+                    </span>
+                  </Td>
+                  <Td>
+                    <StatusBadge status={user.status} />
+                  </Td>
+                  <Td muted className="font-mono text-xs">
+                    {shortId(user.id)}
+                  </Td>
+                  <Td align="right" muted>
+                    <Timestamp value={user.created_at} dateOnly />
+                  </Td>
+                </Tr>
+              ))}
+            </Table>
+          )}
+          <CursorPager
+            pathname="/users"
+            search={search}
+            nextCursor={page.next_cursor}
+            count={page.items.length}
           />
-          <Input
-            name="created_to"
-            type="date"
-            defaultValue={search.created_to}
-            aria-label="Created before"
-          />
-          <Button className="py-2 text-sm" type="submit">
-            Apply
-          </Button>
-        </form>
-        {page.items.length === 0 ? (
-          <EmptyReadState resource="users" />
-        ) : (
-          <div className="mt-6 grid gap-3">
-            {page.items.map((user) => (
-              <Card key={user.id} className="p-4">
-                <Link href={`/users/${user.id}`} className="font-medium underline">
-                  {user.email.masked}
-                </Link>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {user.status} · <Timestamp value={user.created_at} />
-                </p>
-              </Card>
-            ))}
-          </div>
-        )}
-        <CursorPager pathname="/users" search={search} nextCursor={page.next_cursor} />
-      </section>
+        </Panel>
+      </>
     );
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 401) redirect("/login");
     if (error instanceof AdminApiError && error.status === 403) return <AccessDenied />;
+    if (error instanceof AdminApiError && error.status === 422) {
+      return <InvalidFilter resetHref="/users" />;
+    }
     throw error;
   }
 }
