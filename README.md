@@ -43,7 +43,7 @@ inroad-web (Next.js) ──> inroad-api (FastAPI + arq worker) ──> inroad-so
 - The admin panel talks only to [`inroad-api`](https://github.com/Inroad-Ai/inroad-api), through
   its admin routes. It never calls the other services directly.
 - How the services fit together:
-  [system architecture](https://github.com/Inroad-Ai/inroad-docs/blob/main/docs/architecture/system-architecture.md).
+  [system architecture](https://github.com/Inroad-Ai/inroad-docs/blob/main/docs/architecture/overview.md).
 
 ## Contributing
 
@@ -58,6 +58,8 @@ Report vulnerabilities privately, never in a public issue. See [`SECURITY.md`](S
 ## License
 
 [MIT](LICENSE).
+
+The Inroad name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 ---
 
